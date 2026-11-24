@@ -812,3 +812,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .v2-checklist-actions .v2-btn { min-width: 0; min-height: 42px; padding: 6px 8px; font-size: .66rem; letter-spacing: .03em; white-space: nowrap; }
   .v2-checklist-head { padding: 18px 16px; }
 }
+
+/* Checklist intro: two sentences on their own lines */
+.v2-checklist-head .v5-checklist-intro { max-width: none; }
+.v5-checklist-intro strong { display: block; margin-top: 2px; color: var(--navy); }
+
+/* Step-by-step footer: when there's no Back button (step 1), Next fills the bar */
+.v5-wizard-foot > span:first-child + .v2-btn { max-width: none; margin-left: 0; }
+.v5-wizard-foot > span:first-child { display: none; }

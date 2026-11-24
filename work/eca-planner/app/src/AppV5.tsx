@@ -1219,7 +1219,7 @@ function Checklist({ children, onBack }: { children: Child[]; onBack: () => void
         <div>
           <p className="v2-eyebrow">Ready to book</p>
           <div className="v3-heading-bordered"><h2>Booking checklist</h2></div>
-          <p>Open Engage in another tab and tick each activity off as you book it. Places are first come, first served.</p>
+          <p className="v5-checklist-intro">Open Engage in another tab and tick each activity off as you book it.<strong>Places are first come, first served.</strong></p>
         </div>
         <div className="v2-checklist-actions no-print">
           <button className="v2-btn is-outline" onClick={onBack}><span className="v5-wide-only">Back to activities</span><span className="v5-narrow-only">Back</span></button>
