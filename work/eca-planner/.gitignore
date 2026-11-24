@@ -1,0 +1,8 @@
+# Dependencies and build output
+app/node_modules/
+app/dist/
+# Source spreadsheets: staff names, accounting codes and paid hours. Never commit.
+data/*.xlsx
+data/*.csv
+data/generated/
+app/src/data/hof.generated.json

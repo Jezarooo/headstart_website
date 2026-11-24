@@ -1,0 +1,44 @@
+{
+  "name": "headstart-eca-picker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build && node scripts/prepare-pages.mjs",
+    "preview": "vite preview",
+    "sync:data": "node scripts/sync-data.mjs",
+    "sync:data:check": "node scripts/sync-data.mjs --check",
+    "test": "node --test scripts/sync-data.test.mjs && vitest run",
+    "test:watch": "vitest",
+    "mockup:v2": "HS_ENTRY=src/main-v2.tsx HS_BASE=/hs-mockups/eca-planner-v2/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v2 vite build",
+    "mockup:v3": "HS_ENTRY=src/main-v3.tsx HS_BASE=/hs-mockups/eca-planner-v3/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v3 vite build",
+    "mockup:v4": "HS_ENTRY=src/main-v4.tsx HS_BASE=/hs-mockups/eca-planner-v4/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v4 vite build",
+    "data:hof": "python3 -I ../scripts/hof_to_json.py \"../data/ECA Proposal HOF.xlsx\" src/data/hof.generated.json",
+    "mockup:cards": "HS_ENTRY=src/main-cards.tsx HS_BASE=/hs-mockups/eca-planner-cards/ HS_OUT=../../../app/public/hs-mockups/eca-planner-cards vite build"
+  },
+  "dependencies": {
+    "@fontsource/source-sans-3": "^5.2.6",
+    "@fontsource/source-serif-4": "^5.2.6",
+    "html-to-image": "^1.11.13",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "postcss-prefix-selector": "^2.1.1",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

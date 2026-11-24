@@ -1,0 +1,558 @@
+{
+  "generatedAt": "2026-08-20T08:45:11.781Z",
+  "mode": "write",
+  "revision": "98daa93ba18b0e9d14327a7a2d0231477c2662b91f088517f1d358e30c29cdc6",
+  "previousRevision": "b8dcfa1a1bc44838dca6e58468cf61b010c42b96df0ff67f946935eb9334aaaa",
+  "hasChanges": true,
+  "activityCount": 583,
+  "retiredActivityCount": 16,
+  "byCampus": {
+    "chaofah": 327,
+    "cherngtalay": 256
+  },
+  "warningCount": 23,
+  "warnings": [
+    {
+      "key": "chaofah:63903EC4",
+      "sourceRow": 124,
+      "issue": "Duplicate source row merged with row 42"
+    },
+    {
+      "key": "chaofah:d432265c",
+      "sourceRow": 126,
+      "issue": "Duplicate source row merged with row 46"
+    },
+    {
+      "key": "chaofah:9AB75D0E",
+      "sourceRow": 127,
+      "issue": "Duplicate source row merged with row 48"
+    },
+    {
+      "key": "chaofah:E7F94B6D",
+      "sourceRow": 177,
+      "issue": "Duplicate source row merged with row 58"
+    },
+    {
+      "key": "chaofah:B25C2EB2",
+      "sourceRow": 181,
+      "issue": "Duplicate source row merged with row 74"
+    },
+    {
+      "key": "chaofah:B84F2E17",
+      "sourceRow": 214,
+      "issue": "Duplicate source row merged with row 99"
+    },
+    {
+      "key": "chaofah:D84B1F67",
+      "sourceRow": 226,
+      "issue": "Duplicate source row merged with row 103"
+    },
+    {
+      "key": "chaofah:C51B64F9",
+      "sourceRow": 227,
+      "issue": "Duplicate source row merged with row 104"
+    },
+    {
+      "key": "chaofah:A46E8CD3",
+      "sourceRow": 228,
+      "issue": "Duplicate source row merged with row 105"
+    },
+    {
+      "key": "chaofah:F8FFFDDD",
+      "sourceRow": 265,
+      "issue": "Could not determine eligible grades"
+    },
+    {
+      "key": "chaofah:61BEA793",
+      "sourceRow": 294,
+      "issue": "Missing or invalid capacity"
+    },
+    {
+      "key": "cherngtalay:4CF56AA4",
+      "sourceRow": 101,
+      "issue": "Spreadsheet error in required title: #N/A"
+    },
+    {
+      "key": "cherngtalay:8851DBF3",
+      "sourceRow": 102,
+      "issue": "Duplicate source row merged with row 22"
+    },
+    {
+      "key": "cherngtalay:B7030DF2",
+      "sourceRow": 134,
+      "issue": "Duplicate source row merged with row 85"
+    },
+    {
+      "key": "cherngtalay:63C5AB94",
+      "sourceRow": 135,
+      "issue": "Duplicate source row merged with row 88"
+    },
+    {
+      "key": "cherngtalay:FC017E3D",
+      "sourceRow": 136,
+      "issue": "Duplicate source row merged with row 89"
+    },
+    {
+      "key": "cherngtalay:E75A3C26",
+      "sourceRow": 141,
+      "issue": "Duplicate source row merged with row 93"
+    },
+    {
+      "key": "cherngtalay:97E31F45",
+      "sourceRow": 143,
+      "issue": "Duplicate source row merged with row 94"
+    },
+    {
+      "key": "cherngtalay:1C5F78AB",
+      "sourceRow": 144,
+      "issue": "Duplicate source row merged with row 95"
+    },
+    {
+      "key": "cherngtalay:65C9B1FA",
+      "sourceRow": 145,
+      "issue": "Duplicate source row merged with row 96"
+    },
+    {
+      "key": "cherngtalay:CC925420",
+      "sourceRow": 194,
+      "issue": "Could not determine eligible grades"
+    },
+    {
+      "key": "cherngtalay:38D5E761",
+      "sourceRow": 195,
+      "issue": "Could not determine eligible grades"
+    },
+    {
+      "key": "cherngtalay:CDD96F3F",
+      "sourceRow": 231,
+      "issue": "Spreadsheet error in required title: #N/A"
+    }
+  ],
+  "blockingErrorCount": 0,
+  "blockingErrors": [],
+  "changes": {
+    "summary": {
+      "added": 4,
+      "restored": 0,
+      "retired": 2,
+      "changed": 29,
+      "scheduleChanges": 1,
+      "feeChanges": 12,
+      "gradeChanges": 0
+    },
+    "byCampus": {
+      "chaofah": {
+        "added": 4,
+        "restored": 0,
+        "retired": 1,
+        "changed": 17
+      },
+      "cherngtalay": {
+        "added": 0,
+        "restored": 0,
+        "retired": 1,
+        "changed": 12
+      }
+    },
+    "added": [
+      {
+        "key": "chaofah:5D73F1A8",
+        "campus": "chaofah",
+        "title": "Touch Rugby: Years 2 & 3"
+      },
+      {
+        "key": "chaofah:A2E80C61",
+        "campus": "chaofah",
+        "title": "Touch Rugby: Years 4 & 5"
+      },
+      {
+        "key": "chaofah:D96B45F7",
+        "campus": "chaofah",
+        "title": "Volleyball: Years 7 to 9"
+      },
+      {
+        "key": "chaofah:63F129AE",
+        "campus": "chaofah",
+        "title": "Volleyball: Years 10 to 13"
+      }
+    ],
+    "restored": [],
+    "retired": [
+      {
+        "key": "chaofah:408BD35C",
+        "campus": "chaofah",
+        "title": "The Strength Project: Years 7 to 13"
+      },
+      {
+        "key": "cherngtalay:CDD96F3F",
+        "campus": "cherngtalay",
+        "title": "KGA_Artistic Gymnastics for Boys & Girls: Early Years & Reception"
+      }
+    ],
+    "changed": [
+      {
+        "key": "chaofah:951e86e7",
+        "campus": "chaofah",
+        "title": "Catch and Receive Games: Years 3 & 4",
+        "fields": {
+          "title": {
+            "from": "Catch and Receive Games: Years Year 3 & 4",
+            "to": "Catch and Receive Games: Years 3 & 4"
+          },
+          "section": {
+            "from": "HeadStart Fee Paid ECAs: The Basketball Programme",
+            "to": "HeadStart ECAs: Primary Sports"
+          },
+          "group": {
+            "from": "HeadStart Fee Paid ECAs at Chaofah City Campus *These ECAs are led by HeadStart Teaching Staff",
+            "to": "Extra Curricular Activities at HeadStart Chaofah City Campus -Term 1 (2026-2027) HeadStart ECAs for Foundation and Primary Pupils 2 sessions are offered FREE of charge, additional enrolments will have a Term fee of 5,000 THB for Term 1"
+          },
+          "kind": {
+            "from": "paid-headstart",
+            "to": "headstart"
+          },
+          "quotaBased": {
+            "from": false,
+            "to": true
+          }
+        }
+      },
+      {
+        "key": "chaofah:7d8d29bf",
+        "campus": "chaofah",
+        "title": "Swim Booster: Years 1 to 6 - Group 1",
+        "fields": {
+          "teacher": {
+            "from": "Ruth Wanjiru Iryngu,",
+            "to": "Ruth Wanjiru Iryngu"
+          },
+          "capacityMin": {
+            "from": 3,
+            "to": 2
+          }
+        }
+      },
+      {
+        "key": "chaofah:0d8b8c12",
+        "campus": "chaofah",
+        "title": "Swim Booster: Years 1 to 6 - Group 2",
+        "fields": {
+          "capacityMin": {
+            "from": 5,
+            "to": 2
+          }
+        }
+      },
+      {
+        "key": "chaofah:1094666D",
+        "campus": "chaofah",
+        "title": "Drama VAPP Theatre Play: Years 7 to13",
+        "fields": {
+          "teacher": {
+            "from": "Shauna TunstallJoel Adams",
+            "to": "Shauna Tunstall, Joel Adams"
+          }
+        }
+      },
+      {
+        "key": "chaofah:F8B57E13",
+        "campus": "chaofah",
+        "title": "Basketball Academy_U16 & O16 Boys: Years 7 to 13",
+        "fields": {
+          "teacher": {
+            "from": null,
+            "to": "Mzuri King"
+          }
+        }
+      },
+      {
+        "key": "chaofah:729833DA",
+        "campus": "chaofah",
+        "title": "Wiggle and Draw: Early Years & Reception",
+        "fields": {
+          "teacher": {
+            "from": "Cherie Ann Warren , Sharon Lanticse",
+            "to": "Cherie Ann Warren, Sharon Lanticse"
+          }
+        }
+      },
+      {
+        "key": "chaofah:4A14FC7F",
+        "campus": "chaofah",
+        "title": "Dance_Gymnastics: Early Years",
+        "fields": {
+          "teacher": {
+            "from": "Teerapan Tuantin, Rungnapha Detpakdee (Ple)",
+            "to": "Teerapan Tuantin,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:5D2C71E8",
+        "campus": "chaofah",
+        "title": "Dance_Pink Ballet: Reception",
+        "fields": {
+          "teacher": {
+            "from": "Claire Hackston, Pornpan Leelapan (Fon)",
+            "to": "Claire Hackston,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:613AE1FC",
+        "campus": "chaofah",
+        "title": "Dance_Gymnastics: Reception",
+        "fields": {
+          "teacher": {
+            "from": "Teerapan Tuantin, Napasorn Faipechr (Nan)",
+            "to": "Teerapan Tuantin,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:265345AE",
+        "campus": "chaofah",
+        "title": "Dance_White Ballet: Early Years",
+        "fields": {
+          "teacher": {
+            "from": "Claire Hackston, Jantarat Janta (Oi)",
+            "to": "Claire Hackston,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:8FA9674D",
+        "campus": "chaofah",
+        "title": "Dance_Tiny Tots Dance & Play: Preschool (30 minutes)",
+        "fields": {
+          "teacher": {
+            "from": "Claire Hackston, Suphakchaya Sukkittiyo (Jib)",
+            "to": "Claire Hackston,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:1E5DD97F",
+        "campus": "chaofah",
+        "title": "Dance_Hip Hop: Early Years & Reception",
+        "fields": {
+          "teacher": {
+            "from": "Teerapan Tuantin, Rungnapha Detpakdee (Ple)",
+            "to": "Teerapan Tuantin,"
+          }
+        }
+      },
+      {
+        "key": "chaofah:C7A1625B",
+        "campus": "chaofah",
+        "title": "MMA_Brazilian Jiu Jitsu: Reception",
+        "fields": {
+          "teacher": {
+            "from": "Coach MoPornpan Leelapan (Fon)",
+            "to": "Coach Mo, Pornpan Leelapan (Fon)"
+          }
+        }
+      },
+      {
+        "key": "chaofah:AC15B672",
+        "campus": "chaofah",
+        "title": "Dynamic Kidz_Reception",
+        "fields": {
+          "teacher": {
+            "from": "Tayla KennedyNapasorn Faipechr (Nan)",
+            "to": "Tayla Kennedy, Napasorn Faipechr (Nan)"
+          }
+        }
+      },
+      {
+        "key": "chaofah:ED95183F",
+        "campus": "chaofah",
+        "title": "Tennis_Reception - Monday",
+        "fields": {
+          "capacityMin": {
+            "from": 7,
+            "to": 4
+          }
+        }
+      },
+      {
+        "key": "chaofah:0A7C6E14",
+        "campus": "chaofah",
+        "title": "Tennis_Years 1 to 6 - Monday",
+        "fields": {
+          "teacher": {
+            "from": "Dome Tennis CoachShea Sagpaey",
+            "to": "Dome Tennis Coach, Shea Sagpaey"
+          }
+        }
+      },
+      {
+        "key": "chaofah:D65BC703",
+        "campus": "chaofah",
+        "title": "Tennis_Reception - Wednesday",
+        "fields": {
+          "teacher": {
+            "from": "Dome Tennis CoachMarilou Arrojado",
+            "to": "Dome Tennis Coach, Marilou Arrojado"
+          },
+          "capacityMin": {
+            "from": 7,
+            "to": 4
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:7CE895CD",
+        "campus": "cherngtalay",
+        "title": "Chess_Beginners: Years 2 to 6 - Group 1",
+        "fields": {
+          "feeThb": {
+            "from": 6500,
+            "to": 5900
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:F0A0419F",
+        "campus": "cherngtalay",
+        "title": "Chess_Beginners: Years 2 to 6 - Group 2",
+        "fields": {
+          "feeThb": {
+            "from": 6000,
+            "to": 5450
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:F03D52AC",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_Cook and Play: Years 1 to 3",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:D0C49E35",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_Cook and Play: Years 4 to 6",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6000
+          },
+          "sessions": {
+            "from": [
+              {
+                "day": "friday",
+                "start": "15:30",
+                "end": "16:20",
+                "startMinutes": 930,
+                "endMinutes": 980
+              }
+            ],
+            "to": [
+              {
+                "day": "friday",
+                "start": "15:10",
+                "end": "16:00",
+                "startMinutes": 910,
+                "endMinutes": 960
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:43A7F1B6",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Monday Group 1",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6000
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:E28D5C90",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Monday Group 2",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6000
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:1C64A3EF",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Tuesday Group 1",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:C35B709D",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Tuesday Group 2",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:57F18E42",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Wednesday",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:A9C460D7",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Thursday Group 1",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:D6E2B158",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Thursday Group 2",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6500
+          }
+        }
+      },
+      {
+        "key": "cherngtalay:62F7CA04",
+        "campus": "cherngtalay",
+        "title": "Flying Lizard_After School Club: Years 1 to 6 - Friday",
+        "fields": {
+          "feeThb": {
+            "from": 500,
+            "to": 6000
+          }
+        }
+      }
+    ]
+  }
+}
