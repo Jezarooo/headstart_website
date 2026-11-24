@@ -64,3 +64,17 @@ After a new sheet download: put it in `data/` as `ECA Proposal HOF.xlsx`, run `n
 - Extra-ECA fees per campus and term (not in the sheet; the mockup uses Chaofah T2&3 6,750 and Cherngtalay T1 5,000, others TBC).
 - Category and Provider columns, and descriptions in `WebsiteDesciptions`.
 - Year-group ticks vs titles: 79 rows to fix (`data/generated/needs-attention.csv`).
+
+## Demo plugin (24 Nov 2026)
+
+Change of approach agreed with Jeremy: ship the planner as a **standalone WordPress plugin** for a demo, with a bundled data snapshot and **no Google Sheets connection** (the Website feed / REST endpoint in `plan.md` is on hold). `plan.md` has not been changed, so the approval still refers to the original plan.
+
+| Path | What it is | In git? |
+|---|---|---|
+| `plugin/headstart-eca-planner/` | The plugin: `headstart-eca-planner.php`, `assets/eca-planner.js|css`, `readme.txt`, `uninstall.php` | yes |
+| `dist/headstart-eca-planner-0.1.0.zip` | Upload-ready zip | no (build output) |
+| `app/src/AppPlugin.tsx` | Production app (v5 with mockup switches and sample text removed) | yes |
+| `scripts/public_snapshot.py` | Makes the slim public data: no drafts, staff names or internal columns | yes |
+
+Rebuild: `npm run data:hof && npm run data:public && npm run build:plugin` (from `app/`), then zip `plugin/headstart-eca-planner`.
+Local test page: http://headstart.local/eca-planner-plugin/ (plugin activated locally).

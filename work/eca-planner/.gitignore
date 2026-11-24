@@ -6,3 +6,5 @@ data/*.xlsx
 data/*.csv
 data/generated/
 app/src/data/hof.generated.json
+app/src/data/public.generated.json
+dist/

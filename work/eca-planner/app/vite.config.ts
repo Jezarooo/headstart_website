@@ -6,6 +6,8 @@ import prefixer from 'postcss-prefix-selector';
 const ROOT = ':is(#hs-eca-planner, #hs-eca-planner-portal)';
 export default defineConfig({
   base: process.env.HS_BASE ?? '/hs-mockups/eca-planner/',
+  // Plugin builds must not copy the parent app's public/ files (favicon, robots.txt, Cloudflare _headers).
+  publicDir: process.env.HS_NO_PUBLIC ? false : 'public',
   define: { 'process.env.NODE_ENV': '"production"' },
   css: {
     postcss: {
@@ -22,6 +24,7 @@ export default defineConfig({
   },
   build: {
     outDir: process.env.HS_OUT,
+    sourcemap: false,
     emptyOutDir: true,
     cssCodeSplit: false,
     rollupOptions: {
