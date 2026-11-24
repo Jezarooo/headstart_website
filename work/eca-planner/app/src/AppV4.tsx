@@ -554,10 +554,56 @@ export default function AppV4() {
 }
 
 interface CardProps { activity: Activity; day: Weekday; selected: boolean; clashes: Activity[]; price: number | null; onToggle: () => void; onSwap: () => void }
+// MOCKUP ONLY: sample blurbs so the card layout and tooltip can be judged before the sheet has descriptions.
+const SAMPLE_BLURBS: Record<string, string> = {
+  'chaofah:B8DDB5DB': 'Explore a different country each week through games, food, crafts and stories. A relaxed club for curious children who like making things and sharing what they find, finishing with a mini world fair for families at the end of term.',
+  'chaofah:D8C57A10': 'Children build simple games and smart projects while learning how coding and AI work. Small groups, taught by CYBERone Phuket; laptops are provided and no experience is needed. Projects are shared with parents at the end of term.',
+  'chaofah:8E1F64B0': 'Squad training for U9 boys three times a week, building skills, fitness and teamwork, with fixtures against other schools across the term. Players need boots, shin pads and a water bottle.',
+  'chaofah:56BB2399': 'High-energy jazz dance building rhythm, flexibility and stage confidence, finishing with a performance for families at the end of term. Wear comfortable clothes and jazz shoes or bare feet.',
+};
+
+/** Blurb clamped to 3 lines; if it's cut off, the full text shows on hover, keyboard focus or tap. */
+function Blurb({ text }: { text: string | null }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [truncated, setTruncated] = useState(false);
+  const [open, setOpen] = useState(false);
+  const shown = text ?? 'Description coming soon from the ECA team: what the activity involves, who it suits and anything to bring.';
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setTruncated(el.scrollHeight > el.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shown]);
+  return (
+    <div
+      className={`v4-blurb-wrap ${truncated ? 'is-truncated' : ''} ${open ? 'is-open' : ''}`}
+      tabIndex={truncated ? 0 : undefined}
+      onClick={() => truncated && setOpen(!open)}
+      onBlur={() => setOpen(false)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <p ref={ref} className={`v4-blurb ${text ? '' : 'is-placeholder'}`}>{shown}</p>
+      {truncated && <p className="v4-blurb-tip" role="tooltip">{shown}</p>}
+    </div>
+  );
+}
+
+const KIND_LABEL: Record<string, string> = {
+  headstart: 'HeadStart ECA', booster: 'Booster', academy: 'HeadStart Academy', external: 'Outside provider',
+  'paid-headstart': 'HeadStart fee-paid ECA', vapp: 'Very Able Pupil Programme', aen: 'Additional support', eal: 'EAL',
+};
+
+/**
+ * Card layout A, expanded (chosen 24 Nov 2026). Every card is the same size: each piece has a fixed slot
+ * (title 2 lines, year line 1, blurb 3, four info lines, details box with 2 rows, buttons). The clash note
+ * is a chip on the top edge and the swap confirmation overlays the bottom, so neither changes the height.
+ */
 function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onSwap }: CardProps) {
   const [confirmSwap, setConfirmSwap] = useState(false);
   const clashNames = clashes.map((item) => cleanTitle(item.title).main).join(' and ');
-  const [open, setOpen] = useState(false);
   const { main, detail } = cleanTitle(activity.title);
   const session = activity.sessions.find((item) => item.day === day)!;
   const otherDays = activity.sessions.filter((item) => item.day !== day);
@@ -565,51 +611,55 @@ function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onS
   const fees = termFees(activity);
   const extra = hof(activity);
   const CategoryIcon = INTEREST_ICONS[interestOf(activity)];
+  const feeText = included
+    ? 'Included in free ECAs'
+    : price === null
+      ? 'Extra fee to be confirmed'
+      : fees?.perSession
+        ? `${fees.weeks} × ${fees.perSession.toLocaleString('en-GB')}${fees.admin ? ` + ${fees.admin.toLocaleString('en-GB')} admin` : ''} THB`
+        : activity.quotaBased
+          ? 'Extra HeadStart ECA'
+          : 'Term fee';
   return (
-    <article className={`v2-card ${selected ? 'is-selected' : ''} ${clashes.length ? 'is-clash' : ''}`}>
+    <article className={`v2-card v4-card ${selected ? 'is-selected' : ''} ${clashes.length ? 'is-clash' : ''}`}>
+      {clashes.length > 0 && (
+        <p className="v4-clash-chip" title={`Clashes with ${clashNames}`}>
+          <AlertTriangle size={13} aria-hidden="true" /><span>Clashes with {clashNames}</span>
+        </p>
+      )}
       <div className="v2-card-top">
         <span className="v3-cat"><CategoryIcon size={14} aria-hidden="true" />{interestLabel(interestOf(activity))}</span>
         <span className={`v2-price ${included ? 'is-included' : ''}`}>{priceLabel(price)}</span>
       </div>
-      <h4 className="v2-card-title">{main}</h4>
-      {detail && <p className="v2-card-detail">{detail}</p>}
-      <p className={`v4-blurb ${extra.description ? '' : 'is-placeholder'}`}>
-        {extra.description ?? 'Description coming soon from the ECA team: what the activity involves, who it suits and anything to bring.'}
-      </p>
-      <ul className="v2-meta">
-        <li><Clock size={15} />{DAY_SHORT[day]} {session.start}–{session.end}{otherDays.length ? ` + ${otherDays.map((item) => DAY_SHORT[item.day]).join(', ')}` : ''}</li>
-        {activity.location && <li><MapPin size={15} />{activity.offCampus ? 'Off campus · ' : ''}{activity.location}</li>}
-        {fees?.weeks ? <li><CalendarDays size={15} />{fees.weeks} sessions · {TERM_LABEL[TERM]}</li> : null}
-        {extra.provider && <li><Building2 size={15} />Run by {extra.provider}</li>}
+      <h4 className="v2-card-title v4-title" title={main}>{main}</h4>
+      <p className="v2-card-detail v4-line">{detail || '\u00a0'}</p>
+      <Blurb text={extra.description ?? SAMPLE_BLURBS[activity.key] ?? null} />
+      <ul className="v2-meta v4-meta">
+        <li><Clock size={15} aria-hidden="true" /><span>{DAY_SHORT[day]} {session.start}–{session.end}{otherDays.length ? ` + ${otherDays.map((item) => DAY_SHORT[item.day]).join(', ')}` : ''}</span></li>
+        <li><MapPin size={15} aria-hidden="true" /><span>{activity.location ? `${activity.offCampus ? 'Off campus · ' : ''}${activity.location}` : 'Location to be confirmed'}</span></li>
+        <li><CalendarDays size={15} aria-hidden="true" /><span>{fees?.weeks ? `${fees.weeks} sessions · ${TERM_LABEL[TERM]}` : `${TERM_LABEL[TERM]} · sessions TBC`}</span></li>
+        <li><Building2 size={15} aria-hidden="true" /><span>{extra.provider ? `Run by ${extra.provider}` : activity.invitationOnly ? 'By invitation or selection' : KIND_LABEL[activity.kind] ?? 'HeadStart ECA'}</span></li>
       </ul>
-      {activity.invitationOnly && <p className="v2-flag">By invitation or selection</p>}
-      {clashes.length > 0 && <p className="v2-clash"><AlertTriangle size={15} />Clashes with {cleanTitle(clashes[0].title).main}</p>}
-      {open && (
-        <dl className="v2-more">
-          {activity.teacher && <><dt>Teacher / coach</dt><dd>{activity.teacher}</dd></>}
-          {activity.capacityMax !== null && <><dt>Group size</dt><dd>{activity.capacityMin}–{activity.capacityMax}</dd></>}
-          {fees?.perSession ? <><dt>Fee breakdown</dt><dd>{fees.weeks} × {thb(fees.perSession)}{fees.admin ? ` + ${thb(fees.admin)} admin` : ''}</dd></> : null}
-          <dt>Listed as</dt><dd>{activity.title}</dd>
-        </dl>
-      )}
-      {confirmSwap && clashes.length > 0 ? (
-        <div className="v3-swap" role="group" aria-label="Swap activity">
+      <dl className="v2-more v4-facts">
+        <dt>Group size</dt><dd>{activity.capacityMax !== null ? `${activity.capacityMin}–${activity.capacityMax}` : 'TBC'}</dd>
+        <dt>Fee</dt><dd>{feeText}</dd>
+      </dl>
+      <div className="v2-card-actions v4-actions">
+        {!selected && clashes.length > 0 ? (
+          <button className="v2-btn is-outline" onClick={() => setConfirmSwap(true)}><ArrowLeftRight size={15} />Swap in</button>
+        ) : (
+          <button className={`v2-btn ${selected ? 'is-gold' : ''}`} onClick={onToggle} aria-pressed={selected}>
+            {selected ? <><Check size={16} />Added</> : <><Plus size={16} />Add to plan</>}
+          </button>
+        )}
+      </div>
+      {confirmSwap && clashes.length > 0 && (
+        <div className="v3-swap v4-swap" role="group" aria-label="Swap activity">
           <p>This clashes with <strong>{clashNames}</strong>. Swap {clashes.length === 1 ? 'it' : 'them'} out for {main}?</p>
           <div className="v3-swap-actions">
             <button className="v2-btn is-gold" onClick={() => { onSwap(); setConfirmSwap(false); }}><ArrowLeftRight size={15} />Swap</button>
             <button className="v2-link" onClick={() => setConfirmSwap(false)}>Cancel</button>
           </div>
-        </div>
-      ) : (
-        <div className="v2-card-actions">
-          <button className="v2-link" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Less' : 'More details'}</button>
-          {!selected && clashes.length > 0 ? (
-            <button className="v2-btn is-outline" onClick={() => setConfirmSwap(true)}><ArrowLeftRight size={15} />Swap in</button>
-          ) : (
-            <button className={`v2-btn ${selected ? 'is-gold' : ''}`} onClick={onToggle} aria-pressed={selected}>
-              {selected ? <><Check size={16} />Added</> : <><Plus size={16} />Add to plan</>}
-            </button>
-          )}
         </div>
       )}
     </article>

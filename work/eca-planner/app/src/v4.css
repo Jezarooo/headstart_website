@@ -570,3 +570,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.5em * 3);
 }
 .v4-blurb.is-placeholder { font-style: italic; color: #94a3b8; }
+
+/* Clash note sits at the bottom of the card, directly above the buttons, so it lines up across a row */
+.v2-card .v2-clash { margin-top: auto; }
+.v2-card .v2-clash ~ .v2-card-actions, .v2-card .v2-clash ~ .v3-swap { margin-top: 0; }
+
+/* ===== Card A expanded: fixed slots so every card is the same size ===== */
+.v4-card { position: relative; overflow: visible; gap: 8px; }
+.v4-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(1.3em * 2); }
+.v4-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 1.3em; }
+.v4-meta li { min-width: 0; }
+.v4-meta li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4-facts { margin-top: auto; grid-template-columns: auto 1fr; }
+.v4-facts dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4-actions { margin-top: 0; justify-content: flex-end; }
+.v4-actions .v2-btn { min-width: 150px; }
+.v2-card.is-clash .v4-meta, .v2-card.is-clash .v4-title { opacity: .8; }
+
+/* Clash chip: sits on the top edge, half in, half out */
+.v4-clash-chip {
+  position: absolute; z-index: 2; top: 0; left: 16px; max-width: calc(100% - 32px); transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 4px 11px; border-radius: 50px;
+  background: var(--red); color: #fff; font-size: .72rem; font-weight: 700; box-shadow: 0 3px 8px rgba(178, 65, 47, .25);
+}
+.v4-clash-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v2-grid { row-gap: 22px; }
+.v2-day .v2-grid { padding-top: 6px; }
+
+/* Swap confirmation overlays the bottom of the card instead of making it taller */
+.v4-swap { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; margin: 0; box-shadow: 0 0 0 1px #f1d5cf, 0 10px 24px rgba(0, 30, 60, .18); }
+
+/* Exact slot heights (not minimums) so every card is identical */
+.v4-card .v4-title { line-height: 1.3; height: calc(1.3em * 2); min-height: 0; }
+.v4-card .v4-line { line-height: 1.3; height: 1.3em; min-height: 0; margin: -4px 0 0; }
+.v4-card .v4-blurb { line-height: 1.5; height: calc(1.5em * 3); min-height: 0; }
+.v4-card .v2-card-top { height: 22px; }
+.v2-day .v2-grid { grid-auto-rows: 1fr; }
+
+/* Full blurb on hover / focus / tap when it's cut off */
+.v4-blurb-wrap { position: relative; }
+.v4-blurb-wrap.is-truncated { cursor: help; }
+.v4-blurb-wrap.is-truncated .v4-blurb { text-decoration: underline dotted rgba(0, 48, 87, .25); text-underline-offset: 3px; }
+.v4-blurb-wrap.is-truncated:focus-visible { outline: 3px solid rgba(240, 179, 35, .7); outline-offset: 3px; border-radius: 4px; }
+.v4-blurb-tip {
+  position: absolute; z-index: 6; left: -6px; right: -6px; top: -8px; padding: 12px 14px; border-radius: 10px;
+  background: var(--navy); color: #fff; font-size: .86rem; line-height: 1.5; box-shadow: 0 12px 28px rgba(0, 30, 60, .3);
+  opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease, visibility .15s;
+  pointer-events: none;
+}
+.v4-blurb-wrap.is-truncated:hover .v4-blurb-tip, .v4-blurb-wrap.is-truncated:focus .v4-blurb-tip, .v4-blurb-wrap.is-open .v4-blurb-tip { opacity: 1; visibility: visible; transform: none; }

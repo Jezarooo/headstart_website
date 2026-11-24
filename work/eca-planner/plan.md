@@ -40,7 +40,11 @@ What could go wrong: a mistake in the sheet reaches parents quickly. That's why 
   - unit tests from today's real rows: a title/ticks mismatch, a no-time row, a Duty row, Chaofah 3 free vs Cherngtalay 2 free, a TBC extra fee.
 - **Pricing from `Website settings`** (no hard-coded fees). Anything missing shows "TBC", never a guess.
 - **Show the last-updated time,** and a "list may be out of date" notice when the endpoint returns `stale: true`.
-- **Card design:** the extra information (blurb, sessions, provider, fee breakdown) **follows the layout the user picks from the card mockups** (`http://headstart.local/eca-planner-cards/`). The plan doesn't fix the card layout before that feedback.
+- **Card design (agreed 24 Nov 2026): layout A, expanded,** as in the v4 mockup.
+  - **Every card is the same size:** fixed slots for the title (2 lines), year line, blurb (3 lines), four info lines (time, place, sessions, provider / invitation / type) and a details box (group size, fee breakdown).
+  - **Cut-off blurbs** show in full on hover, keyboard focus or tap.
+  - **The clash note** is a red chip on the card's top edge, and the swap confirmation overlays the bottom, so neither changes the card height.
+  - The sample blurbs in `AppV4.tsx` are mockup-only and are removed in the build.
 - **Build:** Vite library build with fixed names. `npm run build:site` writes the two files below. All CSS is scoped under `#hs-eca-planner`.
 - **Tidy-up before build:** remove the mockup-only code (`TERM` global becomes a prop/context, v1–v3 entry points excluded from the site build). Keep the custom child switcher, focus bar, swap flow and print-only checklist.
 
@@ -131,4 +135,3 @@ What could go wrong: a mistake in the sheet reaches parents quickly. That's why 
 - Extra-ECA fee per campus and term (the `Website settings` tab).
 - Category and Provider columns in the feed; descriptions written in `WebsiteDesciptions`.
 - Hero photo.
-- Card layout (from the card mockups).
