@@ -54,6 +54,7 @@ After a new sheet download: put it in `data/` as `ECA Proposal HOF.xlsx`, run `n
 - Clashing activities can't be added; the card offers "Swap in" instead. Its hover keeps the label dark (navy on pale gold).
 - Cards: layout A expanded, all the same size, clash chip on the top edge, extra space above the category/price row.
 - Cut-off blurbs: a "Read the full description ⌄" line under the blurb (option D); the full text opens on hover, focus or tap, with a hand pointer. No dotted underline.
+- Phones: the step-by-step layout (Who → Filters → Activities → Your week), one day at a time, compact tap-to-expand cards. "Your week" opens as a pop-up above the site header. Term switch fills the width. Checklist buttons on one row (Back · Print · Open Engage).
 - Each child keeps their own filters; the page always shows whose plan you're editing.
 
 ## Open questions

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle, ArrowLeftRight, ChevronLeft, ChevronRight, SlidersHorizontal, Building2, CalendarDays, Check, ChevronDown, ClipboardList, Clock, ExternalLink, FlaskConical, GraduationCap, Info, Languages, MapPin, Music, Palette,
   Plus, Printer, Puzzle, Search, Trophy, Users, X, type LucideIcon,
@@ -150,8 +151,19 @@ const childLabel = (child: Child, index: number) => {
   return name ? name.charAt(0).toUpperCase() + name.slice(1) : `Child ${index + 1}`;
 };
 
-// MOCKUP ONLY: phone layout options, ?phone=1 (long list), ?phone=2 (one day at a time), ?phone=3 (step by step). Not 'm': WordPress reserves it.
-const MOBILE_MODE: 1 | 2 | 3 = (() => { try { const v = new URLSearchParams(location.search).get('phone'); return v === '2' ? 2 : v === '3' ? 3 : 1; } catch { return 1; } })();
+// MOCKUP ONLY: phone layout options (3, step by step, chosen 24 Nov 2026 and the default), ?phone=1 (long list), ?phone=2 (one day at a time), ?phone=3 (step by step). Not 'm': WordPress reserves it.
+const MOBILE_MODE: 1 | 2 | 3 = (() => { try { const v = new URLSearchParams(location.search).get('phone'); return v === '1' ? 1 : v === '2' ? 2 : 3; } catch { return 3; } })();
+
+/** A container on <body> for bottom sheets, so they sit above the site's fixed header (the planner itself is inside a Divi section). */
+function usePortal() {
+  const [el] = useState(() => {
+    if (typeof document === 'undefined') return null;
+    let node = document.getElementById('hs-eca-planner-portal');
+    if (!node) { node = document.createElement('div'); node.id = 'hs-eca-planner-portal'; document.body.appendChild(node); }
+    return node;
+  });
+  return el;
+}
 
 function useIsMobile(query = '(max-width: 760px)') {
   const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
@@ -173,6 +185,8 @@ export default function AppV5() {
   const [view, setView] = useState<'browse' | 'checklist'>('browse');
   const [weekOpen, setWeekOpen] = useState(false);
   const isMobile = useIsMobile();
+  const portal = usePortal();
+  const inPortal = (node: React.ReactNode) => (node && portal ? createPortal(<div className={`v2 v5m more-${MORE_STYLE}`}>{node}</div>, portal) : node);
   const [editWho, setEditWho] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mDay, setMDay] = useState<Weekday | null>(null);
@@ -673,7 +687,7 @@ export default function AppV5() {
       <p className="v5-count">Showing <strong>{filtered.length}</strong> of {eligible.length} for {childLabel(child, activeIndex)}</p>
       {list}
       {bottomBar}
-      {filterSheet}{swapSheet}{weekSheet}
+      {inPortal(filterSheet)}{inPortal(swapSheet)}{inPortal(weekSheet)}
     </div>
   );
 
@@ -682,7 +696,7 @@ export default function AppV5() {
     <div className={`v2 v5m mode-3 more-${MORE_STYLE}`}>
       <nav className="v5-progress" aria-label="Steps">
         {STEP_NAMES.map((name, index) => (
-          <button key={name} className={`${step === index + 1 ? 'is-on' : ''} ${step > index + 1 ? 'is-done' : ''}`} onClick={() => setStep(index + 1)} aria-current={step === index + 1 ? 'step' : undefined}>
+          <button key={name} className={`${step === index + 1 ? 'is-on' : ''} ${step > index + 1 ? 'is-done' : ''}`} onClick={() => (index === 3 ? setWeekOpen(true) : setStep(index + 1))} aria-current={step === index + 1 ? 'step' : undefined}>
             <span>{step > index + 1 ? <Check size={13} /> : index + 1}</span>{name}
           </button>
         ))}
@@ -710,10 +724,10 @@ export default function AppV5() {
         {step > 1 ? <button className="v2-btn is-outline" onClick={() => setStep(step - 1)}><ChevronLeft size={16} />Back</button> : <span />}
         {step === 1 && <button className="v2-btn is-gold" onClick={() => setStep(2)}>Next: filters<ChevronRight size={16} /></button>}
         {step === 2 && <button className="v2-btn is-gold" onClick={() => setStep(3)}>Show {filtered.length}<ChevronRight size={16} /></button>}
-        {step === 3 && <button className="v2-btn is-gold" onClick={() => setStep(4)}>Your week · {selected.length}<ChevronRight size={16} /></button>}
+        {step === 3 && <button className="v2-btn is-gold" onClick={() => setWeekOpen(true)}>Your week · {selected.length}<ChevronRight size={16} /></button>}
         {step === 4 && <button className="v2-btn is-gold" disabled={!selected.length} onClick={() => setView('checklist')}><ClipboardList size={16} />Checklist</button>}
       </div>
-      {filterSheet}{swapSheet}
+      {inPortal(filterSheet)}{inPortal(swapSheet)}{inPortal(weekSheet)}
     </div>
   );
 
@@ -1208,7 +1222,7 @@ function Checklist({ children, onBack }: { children: Child[]; onBack: () => void
           <p>Open Engage in another tab and tick each activity off as you book it. Places are first come, first served.</p>
         </div>
         <div className="v2-checklist-actions no-print">
-          <button className="v2-btn is-outline" onClick={onBack}>Back to activities</button>
+          <button className="v2-btn is-outline" onClick={onBack}><span className="v5-wide-only">Back to activities</span><span className="v5-narrow-only">Back</span></button>
           <button className="v2-btn is-outline" onClick={() => printChecklist(sectionRef.current)}><Printer size={16} />Print</button>
           <a className="v2-btn is-gold" href={PARENT_PORTAL} target="_blank" rel="noreferrer">Open Engage<ExternalLink size={16} /></a>
         </div>

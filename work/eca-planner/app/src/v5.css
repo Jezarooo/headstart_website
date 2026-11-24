@@ -788,3 +788,27 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mode-3 { padding-bottom: 10px; }
 .v5-tools .v2-search { flex: 0 0 auto; height: 44px; }
 .v5-sheet-body > * { flex-shrink: 0; }
+
+/* Sheets live in a portal on <body>: above the site's fixed mobile header */
+#hs-eca-planner-portal { position: relative; z-index: 2147483000; }
+#hs-eca-planner-portal > .v2 { display: contents; }
+.v5-sheet, .v5-weeksheet { z-index: 2147483000; }
+
+/* Term switch: options share the full width, labels on one line */
+.v4-term .v2-segment { flex: 1 1 auto; display: flex; }
+.v4-term .v2-segment button { flex: 1; white-space: nowrap; }
+@media (max-width: 760px) {
+  .v4-term { gap: 8px; }
+  .v4-term > span { width: 100%; }
+  .v4-term .v2-segment button { min-height: 40px; padding: 4px 10px; }
+}
+
+/* Checklist: three buttons on one row on phones */
+.v5-narrow-only { display: none; }
+@media (max-width: 760px) {
+  .v5-wide-only { display: none; }
+  .v5-narrow-only { display: inline; }
+  .v2-checklist-actions { display: grid !important; grid-template-columns: 1fr 1fr 1.35fr; gap: 6px !important; width: 100%; }
+  .v2-checklist-actions .v2-btn { min-width: 0; min-height: 42px; padding: 6px 8px; font-size: .66rem; letter-spacing: .03em; white-space: nowrap; }
+  .v2-checklist-head { padding: 18px 16px; }
+}

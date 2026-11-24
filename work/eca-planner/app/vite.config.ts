@@ -2,7 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import prefixer from 'postcss-prefix-selector';
 
-const ROOT = '#hs-eca-planner';
+// App styles apply inside the planner and inside its portal on <body> (bottom sheets that must sit above the site header).
+const ROOT = ':is(#hs-eca-planner, #hs-eca-planner-portal)';
 export default defineConfig({
   base: process.env.HS_BASE ?? '/hs-mockups/eca-planner/',
   define: { 'process.env.NODE_ENV': '"production"' },
