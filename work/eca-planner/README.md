@@ -31,6 +31,7 @@ Built into `app/public/hs-mockups/<version>/` (ignored by git) and shown on loca
 | v2 | http://headstart.local/eca-planner-v2/ | First brand-led redesign |
 | v3 | http://headstart.local/eca-planner-v3/ | Numbered steps, question filters, multi-child rows, gold switcher, clash swap, print checklist |
 | **v4** | **http://headstart.local/eca-planner-v4/** | **v3 using the master sheet: term switch, campus free allowances, card blurbs, sessions and provider** |
+| v5 | http://headstart.local/eca-planner-v5/?phone=1 (or =2, =3) | v4 on desktop; three phone layouts to test at phone width: 1 long list, 2 one day at a time, 3 step by step |
 
 Backups of in-between v3 states sit beside them (`eca-planner-v3a-backup`, `-v3b-backup`, `-v3c-backup`).
 

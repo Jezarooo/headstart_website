@@ -18,7 +18,8 @@
     "mockup:v3": "HS_ENTRY=src/main-v3.tsx HS_BASE=/hs-mockups/eca-planner-v3/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v3 vite build",
     "mockup:v4": "HS_ENTRY=src/main-v4.tsx HS_BASE=/hs-mockups/eca-planner-v4/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v4 vite build",
     "data:hof": "python3 -I ../scripts/hof_to_json.py \"../data/ECA Proposal HOF.xlsx\" src/data/hof.generated.json",
-    "mockup:cards": "HS_ENTRY=src/main-cards.tsx HS_BASE=/hs-mockups/eca-planner-cards/ HS_OUT=../../../app/public/hs-mockups/eca-planner-cards vite build"
+    "mockup:cards": "HS_ENTRY=src/main-cards.tsx HS_BASE=/hs-mockups/eca-planner-cards/ HS_OUT=../../../app/public/hs-mockups/eca-planner-cards vite build",
+    "mockup:v5": "HS_ENTRY=src/main-v5.tsx HS_BASE=/hs-mockups/eca-planner-v5/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v5 vite build"
   },
   "dependencies": {
     "@fontsource/source-sans-3": "^5.2.6",
