@@ -554,8 +554,8 @@ export default function AppV4() {
 }
 
 interface CardProps { activity: Activity; day: Weekday; selected: boolean; clashes: Activity[]; price: number | null; onToggle: () => void; onSwap: () => void }
-// MOCKUP ONLY: compare "read more" styles with ?more=a|b|c|d on the page address.
-const MORE_STYLE = (() => { try { const v = new URLSearchParams(location.search).get('more'); return v && 'abcd'.includes(v) ? v : 'a'; } catch { return 'a'; } })();
+// MOCKUP ONLY: "read more" styles; D (line under the blurb) chosen 24 Nov 2026 and is the default. A–C go in the build tidy-up.
+const MORE_STYLE = (() => { try { const v = new URLSearchParams(location.search).get('more'); return v && 'abcd'.includes(v) ? v : 'd'; } catch { return 'd'; } })();
 
 // MOCKUP ONLY: sample blurbs so the card layout and tooltip can be judged before the sheet has descriptions.
 const SAMPLE_BLURBS: Record<string, string> = {

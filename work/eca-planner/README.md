@@ -50,7 +50,9 @@ After a new sheet download: put it in `data/` as `ECA Proposal HOF.xlsx`, run `n
 - Brand: navy and gold, Montserrat and Open Sans, gold left-border headings matching the core pages, navy day bands.
 - No language switcher or app footer; credit to the parent goes in Divi text.
 - Booking stays in Engage. The planner ends with a printable booking checklist.
-- Clashing activities can't be added; the card offers "Swap in" instead.
+- Clashing activities can't be added; the card offers "Swap in" instead. Its hover keeps the label dark (navy on pale gold).
+- Cards: layout A expanded, all the same size, clash chip on the top edge, extra space above the category/price row.
+- Cut-off blurbs: a "Read the full description ⌄" line under the blurb (option D); the full text opens on hover, focus or tap, with a hand pointer. No dotted underline.
 - Each child keeps their own filters; the page always shows whose plan you're editing.
 
 ## Open questions

@@ -651,3 +651,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .more-d .v4-more-line svg { color: var(--gold); }
 .more-d .v4-more-line.is-empty { visibility: hidden; }
 .more-d .v4-blurb-wrap.is-truncated:hover .v4-more-line { color: var(--navy-2); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+
+/* Swap in: keep the label dark on hover (the clash card forces a white button background) */
+.v2-card .v2-card-actions .v2-btn.is-outline:hover,
+.v2-card.is-clash .v2-card-actions .v2-btn.is-outline:hover { background: var(--gold-soft); border-color: var(--gold); color: var(--navy); }
