@@ -581,11 +581,14 @@ function Blurb({ text }: { text: string | null }) {
     <div
       className={`v4-blurb-wrap ${truncated ? 'is-truncated' : ''} ${open ? 'is-open' : ''}`}
       tabIndex={truncated ? 0 : undefined}
+      role={truncated ? 'button' : undefined}
+      aria-label={truncated ? 'Read the full description' : undefined}
       onClick={() => truncated && setOpen(!open)}
       onBlur={() => setOpen(false)}
       onMouseLeave={() => setOpen(false)}
     >
       <p ref={ref} className={`v4-blurb ${text ? '' : 'is-placeholder'}`}>{shown}</p>
+      {truncated && <span className="v4-more-chip" aria-hidden="true"><span>Read more</span></span>}
       {truncated && <p className="v4-blurb-tip" role="tooltip">{shown}</p>}
     </div>
   );

@@ -609,8 +609,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Full blurb on hover / focus / tap when it's cut off */
 .v4-blurb-wrap { position: relative; }
-.v4-blurb-wrap.is-truncated { cursor: help; }
-.v4-blurb-wrap.is-truncated .v4-blurb { text-decoration: underline dotted rgba(0, 48, 87, .25); text-underline-offset: 3px; }
+.v4-blurb-wrap.is-truncated { cursor: pointer; }
+/* "Read more" chip on the last line of a cut-off blurb, over a short fade */
+.v4-more-chip {
+  position: absolute; right: 0; bottom: 0; display: inline-flex; align-items: center; gap: 3px; padding: 1px 9px 1px 28px;
+  background: linear-gradient(90deg, rgba(255,255,255,0), #fff 26px); font-family: var(--head); font-size: .7rem; font-weight: 800; line-height: 1.5em;
+  color: var(--navy); pointer-events: none;
+}
+.v4-more-chip span { padding: 1px 8px; border-radius: 50px; background: var(--gold-soft); color: #7a4f00; }
+.v4-blurb-wrap.is-truncated:hover .v4-more-chip span { background: var(--gold); color: var(--navy); }
+.v2-card.is-selected .v4-more-chip { background: linear-gradient(90deg, rgba(255,253,246,0), #fffdf6 26px); }
+.v2-card.is-clash .v4-more-chip { background: linear-gradient(90deg, rgba(255,255,255,0), #fff 26px); }
 .v4-blurb-wrap.is-truncated:focus-visible { outline: 3px solid rgba(240, 179, 35, .7); outline-offset: 3px; border-radius: 4px; }
 .v4-blurb-tip {
   position: absolute; z-index: 6; left: -6px; right: -6px; top: -8px; padding: 12px 14px; border-radius: 10px;
