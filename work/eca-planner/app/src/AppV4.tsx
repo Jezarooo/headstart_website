@@ -289,7 +289,7 @@ export default function AppV4() {
   }
 
   return (
-    <div className={`v2 ${many ? 'has-focus' : ''}`}>
+    <div className={`v2 ${many ? 'has-focus' : ''} more-${MORE_STYLE}`}>
       <section className="v3-step v3-who" aria-labelledby="v3-step-1">
         <div className="v3-who-main">
           <StepHeading n={1} id="v3-step-1" title="Who are you planning for?" hint="Choose the term you're booking for, then your child's campus and year group. Planning for brothers and sisters too? Add each child separately." />
@@ -554,6 +554,9 @@ export default function AppV4() {
 }
 
 interface CardProps { activity: Activity; day: Weekday; selected: boolean; clashes: Activity[]; price: number | null; onToggle: () => void; onSwap: () => void }
+// MOCKUP ONLY: compare "read more" styles with ?more=a|b|c|d on the page address.
+const MORE_STYLE = (() => { try { const v = new URLSearchParams(location.search).get('more'); return v && 'abcd'.includes(v) ? v : 'a'; } catch { return 'a'; } })();
+
 // MOCKUP ONLY: sample blurbs so the card layout and tooltip can be judged before the sheet has descriptions.
 const SAMPLE_BLURBS: Record<string, string> = {
   'chaofah:B8DDB5DB': 'Explore a different country each week through games, food, crafts and stories. A relaxed club for curious children who like making things and sharing what they find, finishing with a mini world fair for families at the end of term.',
@@ -588,7 +591,14 @@ function Blurb({ text }: { text: string | null }) {
       onMouseLeave={() => setOpen(false)}
     >
       <p ref={ref} className={`v4-blurb ${text ? '' : 'is-placeholder'}`}>{shown}</p>
-      {truncated && <span className="v4-more-chip" aria-hidden="true"><span>Read more</span></span>}
+      {truncated && (
+        <span className="v4-more-chip" aria-hidden="true">
+          <span className="is-a">Read more</span>
+          <span className="is-b">… more</span>
+          <span className="is-c"><Plus size={13} /></span>
+        </span>
+      )}
+      <span className={`v4-more-line ${truncated ? '' : 'is-empty'}`} aria-hidden="true">Read the full description<ChevronDown size={14} /></span>
       {truncated && <p className="v4-blurb-tip" role="tooltip">{shown}</p>}
     </div>
   );

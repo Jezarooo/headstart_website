@@ -628,3 +628,26 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   pointer-events: none;
 }
 .v4-blurb-wrap.is-truncated:hover .v4-blurb-tip, .v4-blurb-wrap.is-truncated:focus .v4-blurb-tip, .v4-blurb-wrap.is-open .v4-blurb-tip { opacity: 1; visibility: visible; transform: none; }
+
+/* More room between the top edge (clash chip) and the category/price row, on every card */
+.v4-card { padding-top: 26px; }
+.v2-card.is-selected.v4-card { padding-top: 25px; }
+
+/* "Read more" style options (mockup switch ?more=a|b|c|d) */
+.v4-more-chip > span { display: none; }
+.more-a .v4-more-chip .is-a, .more-b .v4-more-chip .is-b, .more-c .v4-more-chip .is-c { display: inline-flex; }
+.v4-more-line { display: none; }
+/* B: plain text link "… more", navy with gold underline */
+.more-b .v4-more-chip { padding-left: 30px; }
+.more-b .v4-more-chip .is-b { padding: 0; border-radius: 0; background: none; color: var(--navy); font-size: .78rem; text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.more-b .v4-blurb-wrap.is-truncated:hover .v4-more-chip .is-b { background: none; color: var(--navy-2); }
+/* C: small round + button */
+.more-c .v4-more-chip { padding-left: 34px; }
+.more-c .v4-more-chip .is-c { width: 20px; height: 20px; padding: 0; align-items: center; justify-content: center; border-radius: 50%; background: var(--navy); color: #fff; }
+.more-c .v4-blurb-wrap.is-truncated:hover .v4-more-chip .is-c { background: var(--gold); color: var(--navy); }
+/* D: no chip on the text; a reserved line under the blurb (same height on every card) */
+.more-d .v4-more-chip { display: none; }
+.more-d .v4-more-line { display: flex; align-items: center; gap: 4px; height: 1.4em; margin-top: 4px; font-family: var(--head); font-size: .74rem; font-weight: 700; color: var(--navy); }
+.more-d .v4-more-line svg { color: var(--gold); }
+.more-d .v4-more-line.is-empty { visibility: hidden; }
+.more-d .v4-blurb-wrap.is-truncated:hover .v4-more-line { color: var(--navy-2); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
