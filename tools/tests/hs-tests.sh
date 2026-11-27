@@ -44,6 +44,8 @@ check "hooks installed where Claude Code reads them" "cmp tools/claude-code/sett
 check "repo stays clean after setup" "[ -z \"\$(git status --porcelain)\" ]"
 check "setup is safe to run twice" "hs setup && [ \$(grep -cx '/.claude/settings.json' .git/info/exclude) = 1 ]"
 check "installed settings are valid JSON" "jq -e .hooks.PostToolUse .claude/settings.json"
+check "session start reminds Claude to rename the chat" "hs status --brief | grep -q '^\[title\] Rename this chat'"
+refute "full status has no rename reminder" "hs status | grep -q '^\[title\]'"
 
 section "Guards: blocked"
 for c in 'git push --force origin main' 'git reset --hard HEAD~1' 'git clean -fd' 'rm -rf Site-Scripts' \
