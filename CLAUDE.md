@@ -6,6 +6,7 @@ Read this first, every session. The rules below are enforced by git hooks (`tool
 - `headstartphuket.com` — WordPress + Divi, edited on live through **Code Snippets** (PHP), **Custom CSS & JS** (JS) and `headstart-global.css`.
 - Local copy: Local by Flywheel at `http://headstart.local` (WordPress root `app/public`). The mu-plugin `headstart-local-loader.php` loads every file in `Site-Scripts/php/*.php` and `Site-Scripts/js/*.js` straight into the local site — edit a file, reload, see it.
 - The repo tracks **only bespoke code + workflow**: `Site-Scripts/`, our mu-plugins, `tools/`, `work/`, `docs/`, this file. WordPress core, plugins, Divi, uploads, caches and the DB are ignored on purpose.
+- **The Divi 5 rebuild is a separate project**: `~/Desktop/Websites/HeadStart-V2`, with its own repo, CLAUDE.md, memory and Local site (`headstart-v2.local`). Never do V2 work from here. V2 chats only read this repo.
 
 | Path | What it is |
 |---|---|
@@ -32,6 +33,23 @@ Read this first, every session. The rules below are enforced by git hooks (`tool
 
 ## Roadmap
 The backlog lives at https://claude.ai/artifact/P4EJxEfEyXTeYLGYaCjshZ (replaced 9 Nov 2026; items in its `items` collection; read and write it with the ArtifactData tool). Every task links to a roadmap item; move the item's status at each gate: Planning → Approved → Building → UAT → Ready for dev → Live (or Parked). Put the task branch in its `task` field. If the roadmap can't be opened, say so and carry on: it doesn't block the work.
+
+**Ideas inbox.** Jeremy drops ideas from the Claude app (project "HeadStart - IDEAS") into the Claude Doc **HeadStart Ideas**: https://claude.ai/artifact/SVeDk6uErXcAebcajusjBc. At a natural break, or when he asks, read its "New ideas". File each one about the live site as a roadmap item (status Planning, his words in `note`, never reworded), then move the entry to "Handled" with a line naming the item id. Leave rebuild ideas (design, header, presets, Divi 5) for a V2 chat, and ask if it's unclear which side an idea belongs to.
+
+## Chat names
+Rename each chat in your first reply, once you know the work (`set_session_title` with `"self"`), and again if the scope changes. Session start prints a `[title]` reminder, because a hook can't rename a chat. The sidebar shows about 28 characters, so the important part goes first. HeadStart chats sit in the sidebar group "HeadStart Website".
+
+| Work | Pattern | Example |
+|---|---|---|
+| Task: plan or build | `<short slug> · <stage>` | `eca-planner · Build` |
+| Task: plan review | `<short slug> · Review` | `eca-planner · Review` |
+| Task: Jeremy's UAT | `<short slug> · UAT` | `eca-planner · UAT` |
+| Handover / deploy for Nick | `Ship · <what>` | `Ship · Combined pack` |
+| Snapshot, drift, sync | `Sync · <what>` | `Sync · 27 Nov export` |
+| Question or investigation | `Q · <what>` | `Q · Cache purge` |
+| Housekeeping, workflow | `Tidy · <what>` | `Tidy · Workflow review` |
+| Copy, Weekly, briefing | `Copy · <what>` | `Copy · Weekly 12` |
+| Ideas | `Ideas · <what>` | `Ideas · Inbox` |
 
 ## Explain as you go
 Jeremy is learning git, devops, programming and architecture through this work. After each meaningful step, say what you did, why, and the concept behind it (commit, push, branch, merge, redirect, and so on) in plain language, using the real work as the example. Keep it short, and don't assume he already knows a term.
