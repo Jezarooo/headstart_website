@@ -125,7 +125,10 @@ cmd_status() {
   local b; b=$(hs_newest_backup)
   hs_info "Newest live backup: ${b:-none}"
   hs_health
-  [ "$brief" = --brief ] && return 0
+  if [ "$brief" = --brief ]; then   # session start only. A hook can't rename a chat; only Claude can, so remind it.
+    echo "[title] Rename this chat to the naming convention (CLAUDE.md → Chat names) once the work is known."
+    return 0
+  fi
   local php; php=$(hs_find_php)
   hs_info "PHP linter: ${php:-none here (lint externally + tools/hs receipt)}"
   hs_info "Git hooks: $(git config core.hooksPath || echo NOT INSTALLED — run tools/hs setup)"
