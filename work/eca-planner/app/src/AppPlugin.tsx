@@ -23,8 +23,10 @@ const EXTRA_FEE: Record<Campus, Record<TermKey, number | null>> = {
   chaofah: { t1: null, t23: 6750 },
   cherngtalay: { t1: 5000, t23: null },
 };
-// The selected term is set once per render by the app (mockup shortcut instead of passing it through every component).
-let TERM: TermKey = 't23';
+// The one term the browser shows. The term switch was removed (ECA team feedback, 11 Dec 2026): change it here
+// when the next term's list goes up. Fees, session counts and totals all follow it.
+const CURRENT_TERM: TermKey = 't23';
+const TERM: TermKey = CURRENT_TERM;
 const hof = (activity: Activity) => activity as HofActivity;
 const freeFor = (campus: Campus) => catalog.meta.campuses?.[campus]?.freeHeadStartEcas ?? 2;
 const termFees = (activity: Activity) => hof(activity).terms?.[TERM];
@@ -77,7 +79,8 @@ function StepHeading({ n, id, title, hint }: { n: number; id?: string; title: st
   );
 }
 
-const ASSIGNED_HELP = 'Some pupils are offered a place on a school-assigned programme: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational support) or EAL (English as an Additional Language). The school contacts families directly about these places. Only tick this if your child has been offered one.';
+// Draft wording (11 Dec 2026), pending Jeremy's OK. Was: 'Some pupils are offered a place on a school-assigned programme: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational support) or EAL (English as an Additional Language). The school contacts families directly about these places. Only tick this if your child has been offered one.'
+const ASSIGNED_HELP = 'Some ECAs are only open to pupils the school invites: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational needs support) and EAL (English as an Additional Language). The school contacts families directly about these. Tick this only if your child has been offered a place, and those ECAs will appear in the list.';
 
 function InfoTip({ id, text }: { id: string; text: string }) {
   return (
@@ -185,8 +188,7 @@ export function countByDay(activities: Activity[]): Map<Weekday, number> {
 
 export default function AppPlugin() {
   const [state, setState] = useState<State>(loadState);
-  const term: TermKey = state.term ?? 't23';
-  TERM = term;
+  const term: TermKey = CURRENT_TERM;
   const [search, setSearch] = useState('');
   const [hideClashes, setHideClashes] = useState(false);
   const [view, setView] = useState<'browse' | 'checklist'>('browse');
@@ -332,31 +334,21 @@ export default function AppPlugin() {
           <ol className="v3-how-steps">
             <li><span>1</span>Tell us your child's campus and year</li>
             <li><span>2</span>Narrow the list by interests, days and cost</li>
-            <li><span>3</span>Add activities to your plan and check the week</li>
-            <li><span>4</span>Book each one in Engage using your checklist</li>
+            <li><span>3</span>Add activities to your wish list and check the week</li>
+            <li><span>4</span>Book in the Engage Parent Portal using your wish list</li>
           </ol>
           <div className="v3-fees">
             <p className="v2-eyebrow">Fees at a glance</p>
             <p><strong>{freeFor(child.campus)} HeadStart ECAs included</strong> each term at {CAMPUS_LABEL[child.campus]}. Each extra HeadStart ECA is <strong>{EXTRA_FEE[child.campus][term] === null ? 'a fee to be confirmed' : thb(EXTRA_FEE[child.campus][term] as number)}</strong> for {TERM_LABEL[term]}. Academies and outside providers charge their own fee.</p>
           </div>
-          <p className="v2-fresh"><span className="v2-dot" aria-hidden="true" />List updated {updated}. Nothing here is booked until you book it in Engage.</p>
+          <p className="v2-fresh"><span className="v2-dot" aria-hidden="true" />List updated {updated}. Nothing here is booked: all bookings are made in the Engage Parent Portal.</p>
         
     </>
   );
   const whoSection = (
       <section className="v3-step v3-who" aria-labelledby="v3-step-1">
         <div className="v3-who-main">
-          <StepHeading n={1} id="v3-step-1" title="Who are you planning for?" hint="Choose the term you're booking for, then your child's campus and year group. Planning for brothers and sisters too? Add each child separately." />
-          <div className="v4-term">
-            <span>Booking for</span>
-            <div className="v2-segment" role="radiogroup" aria-label="Term">
-              {(['t1', 't23'] as TermKey[]).map((value) => (
-                <button key={value} role="radio" aria-checked={term === value} className={term === value ? 'is-on' : ''} onClick={() => setState((current) => ({ ...current, term: value }))}>
-                  {TERM_LABEL[value]}
-                </button>
-              ))}
-            </div>
-          </div>
+          <StepHeading n={1} id="v3-step-1" title="Who are you planning for?" hint="Choose your child's campus and year group. Planning for brothers and sisters too? Add each child separately." />
           {!many ? (
             <>
               <div className="v3-who-fields">
@@ -384,18 +376,20 @@ export default function AppPlugin() {
                   </span>
                 </label>
               </div>
-              <label className="v3-check-row">
-                <input type="checkbox" checked={child.showAssigned} onChange={(event) => updateChild({ showAssigned: event.target.checked })} />
-                <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
-                <span><strong>My child has a school-assigned place</strong> (Booster, VAPP, AEN or EAL). Only tick this if the school has told you.</span>
-              </label>
-              <InfoTip id="v3-assigned-help" text={ASSIGNED_HELP} />
+              <div className="v3-assigned-row">
+                <label className="v3-check-row">
+                  <input type="checkbox" checked={child.showAssigned} onChange={(event) => updateChild({ showAssigned: event.target.checked })} />
+                  <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
+                  <span><strong>School assigned ECA</strong></span>
+                </label>
+                <InfoTip id="v3-assigned-help" text={ASSIGNED_HELP} />
+              </div>
             </>
           ) : (
             <div className="v3-kids" role="radiogroup" aria-label="Choose which child you are planning for">
               <div className="v3-kids-head">
                 <span />
-                <span>Name</span><span>Campus</span><span>Year group</span><span className="v3-kids-head-tip">Assigned place <InfoTip id="v3-assigned-help-head" text={ASSIGNED_HELP} /></span><span />
+                <span>Name</span><span>Campus</span><span>Year group</span><span className="v3-kids-head-tip">School assigned ECA <InfoTip id="v3-assigned-help-head" text={ASSIGNED_HELP} /></span><span />
               </div>
               {state.children.map((item, index) => {
                 const on = item.id === child.id;
@@ -430,7 +424,7 @@ export default function AppPlugin() {
                   </div>
                 );
               })}
-              <p className="v3-kids-note">The highlighted child is the one you're choosing activities for below. School-assigned place means Booster, VAPP, AEN or EAL; only tick it if the school has told you.</p>
+              <p className="v3-kids-note">The highlighted child is the one you're choosing activities for below. School assigned ECA means Booster, VAPP, AEN or EAL; only tick it if the school has offered your child a place.</p>
             </div>
           )}
           <div className="v3-who-actions">
@@ -455,7 +449,6 @@ export default function AppPlugin() {
                   <button key={item.id} className={`v3-tile ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => setInterests(toggleIn(interests, item.id))}>
                     <Icon size={20} />
                     <span className="v3-tile-label">{item.label}</span>
-                    <span className="v3-tile-count">{interestCounts.get(item.id)} {interestCounts.get(item.id) === 1 ? 'activity' : 'activities'}</span>
                     {on && <Check className="v3-tile-tick" size={15} />}
                   </button>
                 );
@@ -731,7 +724,7 @@ export default function AppPlugin() {
         {step === 1 && <button className="v2-btn is-gold" onClick={() => setStep(2)}>Next: filters<ChevronRight size={16} /></button>}
         {step === 2 && <button className="v2-btn is-gold" onClick={() => setStep(3)}>Show {filtered.length}<ChevronRight size={16} /></button>}
         {step === 3 && <button className="v2-btn is-gold" onClick={() => setWeekOpen(true)}>Your week · {selected.length}<ChevronRight size={16} /></button>}
-        {step === 4 && <button className="v2-btn is-gold" disabled={!selected.length} onClick={() => setView('checklist')}><ClipboardList size={16} />Checklist</button>}
+        {step === 4 && <button className="v2-btn is-gold" disabled={!selected.length} onClick={() => setView('checklist')}><ClipboardList size={16} />Wish list</button>}
       </div>
       {inPortal(filterSheet)}{inPortal(swapSheet)}{inPortal(weekSheet)}
     </div>
@@ -788,7 +781,7 @@ export default function AppPlugin() {
       <div className="v2-layout">
         <main className="v2-results v3-step v3-choose" aria-live="polite">
           <div className="v3-results-head">
-            <StepHeading n={3} title="Choose activities" hint="Tap Add to plan on anything you like. We'll flag anything that clashes with what you've already chosen." />
+            <StepHeading n={3} title="Choose activities" hint="Tap Add to wish list on anything you like. We'll flag anything that clashes with what you've already chosen." />
             <div className="v3-results-tools">
               <label className="v2-search"><Search size={17} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Looking for something specific?" aria-label="Search activities" /></label>
               <label className="v2-toggle"><input type="checkbox" checked={hideClashes} onChange={(event) => setHideClashes(event.target.checked)} /><span />Hide clashes</label>
@@ -915,7 +908,7 @@ function MobileCard({ activity, day, selected, clashes, price, onToggle, onAskSw
   const feeText = included ? 'Included in free ECAs' : price === null ? 'Extra fee to be confirmed'
     : fees?.perSession ? `${fees.weeks} × ${fees.perSession.toLocaleString('en-GB')}${fees.admin ? ` + ${fees.admin.toLocaleString('en-GB')} admin` : ''} THB`
       : activity.quotaBased ? 'Extra HeadStart ECA' : 'Term fee';
-  const label = action === 'add' ? 'Add to plan' : action === 'added' ? 'Added' : 'Swap in';
+  const label = action === 'add' ? 'Add to wish list' : action === 'added' ? 'Added' : 'Swap in';
   return (
     <article className={`v5-card ${selected ? 'is-selected' : ''} ${clashes.length ? 'is-clash' : ''} ${expanded ? 'is-open' : ''}`}>
       {clashes.length > 0 && <p className="v4-clash-chip"><AlertTriangle size={13} aria-hidden="true" /><span>Clashes with {clashNames}</span></p>}
@@ -1010,7 +1003,7 @@ function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onS
           <button className="v2-btn is-outline" onClick={() => setConfirmSwap(true)}><ArrowLeftRight size={15} />Swap in</button>
         ) : (
           <button className={`v2-btn ${selected ? 'is-gold' : ''}`} onClick={onToggle} aria-pressed={selected}>
-            {selected ? <><Check size={16} />Added</> : <><Plus size={16} />Add to plan</>}
+            {selected ? <><Check size={16} />Added</> : <><Plus size={16} />Add to wish list</>}
           </button>
         )}
       </div>
@@ -1114,7 +1107,7 @@ function WeekPanel({ child, label, allChildren, onSwitch, selected, pricing, onR
   return (
     <div className="v2-week">
       <div className="v2-week-head">
-        <p className="v2-eyebrow">Week plan · {CAMPUS_LABEL[child.campus]} · {formatGrade(child.grade)}</p>
+        <p className="v2-eyebrow">Wish list · {CAMPUS_LABEL[child.campus]} · {formatGrade(child.grade)}</p>
         <button className="v2-sheet-close" onClick={onClose}>Close<X size={16} /></button>
       </div>
       {allChildren.length > 1 ? (
@@ -1151,10 +1144,10 @@ function WeekPanel({ child, label, allChildren, onSwitch, selected, pricing, onR
       </dl>
       <div className="v3-step4">
         <span className="v3-num" aria-hidden="true">4</span>
-        <p><strong>Ready?</strong> Open your checklist and book each activity in Engage.</p>
+        <p><strong>Happy with your choices?</strong> Open your wish list.</p>
       </div>
-      <button className="v2-btn is-gold is-wide" onClick={onChecklist} disabled={!selected.length}><ClipboardList size={17} />Booking checklist</button>
-      <p className="v2-week-note">This is a plan only. Book every activity in Engage.</p>
+      <button className="v2-btn is-gold is-wide" onClick={onChecklist} disabled={!selected.length}><ClipboardList size={17} />Wish list</button>
+      <p className="v2-week-note">This is a wish list only. All ECA bookings are made in the Engage Parent Portal.</p>
     </div>
   );
 }
@@ -1175,7 +1168,7 @@ function printChecklist(node: HTMLElement | null) {
   document.body.appendChild(frame);
   const doc = frame.contentDocument!;
   doc.open();
-  doc.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ECA booking checklist</title>
+  doc.write(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ECA wish list</title>
 ${sheets.map((href) => `<link rel="stylesheet" href="${href.replace(/["<>]/g, encodeURIComponent)}">`).join('')}
 <style>
   @page { size: A4; margin: 14mm; }
@@ -1193,9 +1186,9 @@ ${sheets.map((href) => `<link rel="stylesheet" href="${href.replace(/["<>]/g, en
   #hs-eca-planner .v2-checklist-child li > span:last-child { grid-column: auto !important; grid-row: auto !important; }
   #hs-eca-planner li.is-done .v2-check { background: #f0b323; border-color: #f0b323; color: #003057; }
 </style></head><body>
-<div class="print-head"><strong>HeadStart International School Phuket · ECA booking checklist</strong><span>Printed ${printed}</span></div>
+<div class="print-head"><strong>HeadStart International School Phuket · ECA wish list</strong><span>Printed ${printed}</span></div>
 <div id="hs-eca-planner">${node.outerHTML}</div>
-<p class="print-foot">This is a plan only. Places are confirmed only when booked in Engage (Parent Portal).</p>
+<p class="print-foot">This is a wish list only. All ECA bookings must be made through your Engage Parent Portal.</p>
 </body></html>`);
   doc.close();
   let done = false;
@@ -1218,9 +1211,9 @@ function Checklist({ children, onBack }: { children: Child[]; onBack: () => void
     <section className="v2-checklist" ref={sectionRef}>
       <div className="v2-checklist-head">
         <div>
-          <p className="v2-eyebrow">Ready to book</p>
-          <div className="v3-heading-bordered"><h2>Booking checklist</h2></div>
-          <p className="v5-checklist-intro">Open Engage in another tab and tick each activity off as you book it.<strong>Places are first come, first served.</strong></p>
+          <p className="v2-eyebrow">Your wish list</p>
+          <div className="v3-heading-bordered"><h2>Wish list</h2></div>
+          <p className="v5-checklist-intro">Use this list when you book in the Engage Parent Portal.<strong>Places are first come, first served.</strong></p>
         </div>
         <div className="v2-checklist-actions no-print">
           <button className="v2-btn is-outline" onClick={onBack}><span className="v5-wide-only">Back to activities</span><span className="v5-narrow-only">Back</span></button>
@@ -1247,7 +1240,7 @@ function Checklist({ children, onBack }: { children: Child[]; onBack: () => void
                       <span className="v2-checklist-title">
                         {activity.title}
                         {items.some((other) => other.key !== activity.key && activitiesConflict(activity, other)) && (
-                          <em className="v3-checklist-clash"><AlertTriangle size={13} aria-hidden="true" />Clashes with {items.filter((other) => other.key !== activity.key && activitiesConflict(activity, other)).map((other) => cleanTitle(other.title).main).join(' and ')}: pick one before booking</em>
+                          <em className="v3-checklist-clash"><AlertTriangle size={13} aria-hidden="true" />Clashes with {items.filter((other) => other.key !== activity.key && activitiesConflict(activity, other)).map((other) => cleanTitle(other.title).main).join(' and ')}: pick one</em>
                         )}
                       </span>
                     </label>

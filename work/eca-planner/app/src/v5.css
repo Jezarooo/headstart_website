@@ -820,3 +820,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 /* Step-by-step footer: when there's no Back button (step 1), Next fills the bar */
 .v5-wizard-foot > span:first-child + .v2-btn { max-width: none; margin-left: 0; }
 .v5-wizard-foot > span:first-child { display: none; }
+
+/* "School assigned ECA" tick box with its tooltip beside it (ECA team feedback, 11 Dec 2026). */
+.v3-assigned-row { display: flex; align-items: center; gap: 8px; }
+.v3-assigned-row .v3-check-row { align-items: center; }
+.v3-assigned-row .v3-check-row .v3-checkbox { margin-top: 0; }

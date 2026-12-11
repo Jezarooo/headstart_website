@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       HeadStart ECA Planner (demo)
- * Description:       Parent-facing ECA planner. Add the [hs_eca_planner] shortcode to a page (in Divi: a Code module in a full-width row). Demo: uses a bundled snapshot of the ECA sheet; nothing is stored on the server.
- * Version:           0.1.0
+ * Plugin Name:       HeadStart ECA Catalog Browser (demo)
+ * Description:       Parent-facing ECA Catalog Browser. Add the [hs_eca_planner] shortcode to a page (in Divi: a Code module in a full-width row). Demo: uses a bundled snapshot of the ECA sheet; nothing is stored on the server.
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            HeadStart International School Phuket
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HS_ECA_PLANNER_VERSION', '0.1.0' );
+define( 'HS_ECA_PLANNER_VERSION', '0.2.0' );
 define( 'HS_ECA_PLANNER_URL', plugin_dir_url( __FILE__ ) );
 define( 'HS_ECA_PLANNER_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -104,12 +104,12 @@ function hs_eca_planner_shortcode( $atts ) {
 	$html   = '';
 	if ( '0' !== (string) $atts['notice'] ) {
 		$html .= '<p class="hs-eca-planner-notice" style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fdf3da;color:#003057;font-size:14px;">'
-			. esc_html__( 'Preview: this planner uses a snapshot of the ECA list and may not match Engage exactly. Always check and book in Engage.', 'hs-eca-planner' )
+			. esc_html__( 'This activity browser is designed to help you explore and organise your child’s ECA options. Please remember that all ECA bookings must be made through your Engage Parent Portal.', 'hs-eca-planner' )
 			. '</p>';
 	}
 	$html .= '<div id="hs-eca-planner">'
-		. '<p class="hs-eca-planner-loading" style="margin:0;padding:24px 0;color:#4a5568;">' . esc_html__( 'Loading the ECA planner…', 'hs-eca-planner' ) . '</p>'
-		. '<noscript><p>' . esc_html__( 'The ECA planner needs JavaScript. You can still book ECAs in the Parent Portal:', 'hs-eca-planner' )
+		. '<p class="hs-eca-planner-loading" style="margin:0;padding:24px 0;color:#4a5568;">' . esc_html__( 'Loading the ECA Catalog Browser…', 'hs-eca-planner' ) . '</p>'
+		. '<noscript><p>' . esc_html__( 'The ECA Catalog Browser needs JavaScript. ECAs are booked in the Engage Parent Portal:', 'hs-eca-planner' )
 		. ' <a href="' . esc_url( $portal ) . '">' . esc_html__( 'Open the Parent Portal', 'hs-eca-planner' ) . '</a></p></noscript>'
 		. '</div>';
 	return $html;
