@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import catalogJson from './data/public.generated.json';
 import { activitiesConflict, formatGrade, isSpecialKind } from './lib/planner';
+import { buildTimetable, SLOT_LABEL } from './lib/timetable';
 import { grades, weekdays, type Activity, type Campus, type CatalogSnapshot, type Grade, type Weekday } from './types';
 import './v5.css';
 
@@ -1193,6 +1194,10 @@ ${sheets.map((href) => `<link rel="stylesheet" href="${href.replace(/["<>]/g, en
   #hs-eca-planner .no-print, #hs-eca-planner .v2-week-note { display: none !important; }
   #hs-eca-planner .v2-checklist-head { padding: 0; background: none; }
   #hs-eca-planner .v2-checklist-child { break-inside: avoid; }
+  #hs-eca-planner .v2-checklist-child + .v2-checklist-child { break-before: page; }
+  #hs-eca-planner .v2-checklist-child > ul { display: none !important; }
+  #hs-eca-planner .v5-print-only { display: table !important; }
+  #hs-eca-planner .v5-checklist-intro, #hs-eca-planner .v2-eyebrow { display: none !important; }
   #hs-eca-planner .v2-checklist-child li { grid-template-columns: minmax(0, 1fr) 170px 100px !important; }
   #hs-eca-planner .v2-checklist-child li > span:nth-child(2) { grid-column: auto !important; padding-left: 0 !important; font-size: .85rem; }
   #hs-eca-planner .v2-checklist-child li > span:last-child { grid-column: auto !important; grid-row: auto !important; }
@@ -1214,6 +1219,46 @@ ${sheets.map((href) => `<link rel="stylesheet" href="${href.replace(/["<>]/g, en
   // Give the stylesheets and fonts a moment to load before printing.
   frame.onload = () => setTimeout(go, 300);
   setTimeout(go, 1500);
+}
+
+/** What kind of ECA this is, for the printed timetable's "ECA Type" column. */
+function ecaType(activity: Activity, price: number | null): string {
+  if (isSpecialKind(activity.kind)) return 'School assigned ECA';
+  if (activity.quotaBased) return price === 0 ? 'Included HeadStart ECA' : 'Extra HeadStart ECA';
+  if (activity.kind === 'academy') return 'HeadStart Academy';
+  if (activity.kind === 'external') return 'Outside provider';
+  return 'HeadStart fee-paid ECA';
+}
+
+/**
+ * Printed wish list: a week timetable (ECA team feedback, 11 Dec 2026). A header row plus 15 rows
+ * (Monday to Friday × the three ECA times), columns Day · Timeslot · Activity · ECA Type · Price.
+ * Hidden on screen; only the print copy shows it.
+ */
+function PrintTimetable({ items, selectedKeys }: { items: Activity[]; selectedKeys: string[] }) {
+  const rows = buildTimetable(items);
+  return (
+    <table className="v5-timetable v5-print-only">
+      <thead><tr><th>Day</th><th>Timeslot</th><th>Activity</th><th>ECA Type</th><th>Price</th></tr></thead>
+      <tbody>
+        {rows.map((row, index) => {
+          const firstOfDay = index === 0 || rows[index - 1].day !== row.day;
+          const span = rows.filter((other) => other.day === row.day).length;
+          const cell = (pick: (entry: (typeof row.entries)[number]) => string) => row.entries.length
+            ? row.entries.map((entry, i) => <span key={i}>{pick(entry)}</span>) : null;
+          return (
+            <tr key={`${row.day}-${row.slot ?? index}`} className={`${firstOfDay ? 'is-day-start' : ''} ${row.entries.length ? '' : 'is-empty'}`}>
+              {firstOfDay && <th scope="rowgroup" rowSpan={span}>{DAY_LABEL[row.day]}</th>}
+              <td className="is-time">{row.entries.length ? cell((entry) => `${entry.session.start}–${entry.session.end}`) : row.slot ? SLOT_LABEL[row.slot] : ''}</td>
+              <td>{cell((entry) => cleanTitle(entry.activity.title).main)}</td>
+              <td>{cell((entry) => ecaType(entry.activity, priceFor(entry.activity, selectedKeys)))}</td>
+              <td className="is-price">{cell((entry) => priceLabel(priceFor(entry.activity, selectedKeys)))}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
 }
 
 function Checklist({ children, onBack }: { children: Child[]; onBack: () => void }) {
@@ -1262,6 +1307,7 @@ function Checklist({ children, onBack }: { children: Child[]; onBack: () => void
                 );
               })}
             </ul>
+            <PrintTimetable items={items} selectedKeys={child.selected} />
             <p className="v2-checklist-total">Estimated total · {TERM_LABEL[TERM]}: <strong>{thb(pricing.total)}{pricing.extraUnknown ? ' + TBC' : ''}</strong></p>
           </div>
         );

@@ -842,3 +842,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .v4-card.is-compact .v4-actions { gap: 8px; }
 .v4-card.is-compact .v4-actions .v2-btn { min-width: 0; white-space: nowrap; padding-inline: 14px; }
 .v4-card-more .v4-facts dd, .v4-card-more .v4-meta li span { white-space: normal; overflow: visible; }
+
+/* Printed wish list timetable (ECA team feedback, 11 Dec 2026). Hidden on screen. */
+.v5-print-only { display: none; }
+.v5-timetable { width: 100%; margin: 6px 0 12px; background: #fff; border-collapse: collapse; font-family: "Open Sans", sans-serif; font-size: 11.5px; color: #0f172a; }
+.v5-timetable th, .v5-timetable td { padding: 6px 8px; border: 1px solid #cbd5e1; text-align: left; vertical-align: top; }
+.v5-timetable thead th { background: #003057; color: #fff; font-family: "Montserrat", sans-serif; font-size: 11px; letter-spacing: .02em; }
+.v5-timetable tbody th { width: 90px; background: #f1f5f9; color: #003057; font-family: "Montserrat", sans-serif; }
+.v5-timetable tr.is-day-start > * { border-top: 2px solid #003057; }
+.v5-timetable tr.is-empty td { color: #94a3b8; }
+.v5-timetable td span { display: block; }
+.v5-timetable td span + span { margin-top: 3px; }
+.v5-timetable td.is-time, .v5-timetable td.is-price { white-space: nowrap; }
+.v5-timetable td { background: #fff; color: #0f172a; }
+.v5-timetable tr.is-empty td { color: #94a3b8; }
