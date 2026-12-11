@@ -821,6 +821,8 @@ export default function AppPlugin() {
                       price={priceFor(activity, isSelected ? child.selected : [...child.selected, activity.key])}
                       onToggle={() => toggle(activity)}
                       onSwap={() => swapIn(activity)}
+                      expanded={expanded === `${group.day}-${activity.key}`}
+                      onExpand={() => setExpanded((current) => (current === `${group.day}-${activity.key}` ? null : `${group.day}-${activity.key}`))}
                     />
                   );
                 })}
@@ -955,7 +957,7 @@ const KIND_LABEL: Record<string, string> = {
  * (title 2 lines, year line 1, blurb 3, four info lines, details box with 2 rows, buttons). The clash note
  * is a chip on the top edge and the swap confirmation overlays the bottom, so neither changes the height.
  */
-function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onSwap }: CardProps) {
+function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onSwap, expanded, onExpand }: CardProps & { expanded: boolean; onExpand: () => void }) {
   const [confirmSwap, setConfirmSwap] = useState(false);
   const clashNames = clashes.map((item) => cleanTitle(item.title).main).join(' and ');
   const { main, detail } = cleanTitle(activity.title);
@@ -975,7 +977,7 @@ function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onS
           ? 'Extra HeadStart ECA'
           : 'Term fee';
   return (
-    <article className={`v2-card v4-card ${selected ? 'is-selected' : ''} ${clashes.length ? 'is-clash' : ''}`}>
+    <article className={`v2-card v4-card is-compact ${selected ? 'is-selected' : ''} ${clashes.length ? 'is-clash' : ''} ${expanded ? 'is-open' : ''}`}>
       {clashes.length > 0 && (
         <p className="v4-clash-chip" title={`Clashes with ${clashNames}`}>
           <AlertTriangle size={13} aria-hidden="true" /><span>Clashes with {clashNames}</span>
@@ -987,18 +989,28 @@ function ActivityCardV2({ activity, day, selected, clashes, price, onToggle, onS
       </div>
       <h4 className="v2-card-title v4-title" title={main}>{main}</h4>
       <p className="v2-card-detail v4-line">{detail || '\u00a0'}</p>
-      <Blurb text={extra.description ?? SAMPLE_BLURBS[activity.key] ?? null} />
       <ul className="v2-meta v4-meta">
         <li><Clock size={15} aria-hidden="true" /><span>{DAY_SHORT[day]} {session.start}–{session.end}{otherDays.length ? ` + ${otherDays.map((item) => DAY_SHORT[item.day]).join(', ')}` : ''}</span></li>
+      </ul>
+      {/* Details stay hidden until asked for, on desktop as on phones (ECA team feedback, 11 Dec 2026). */}
+      {expanded && (
+        <div className="v4-card-more" id={`v4-more-${day}-${activity.key}`}>
+          <p className={`v4-blurb-full ${extra.description ?? SAMPLE_BLURBS[activity.key] ? '' : 'is-placeholder'}`}>{extra.description ?? SAMPLE_BLURBS[activity.key] ?? 'Description coming soon from the ECA team: what the activity involves, who it suits and anything to bring.'}</p>
+          <ul className="v2-meta v4-meta">
         <li><MapPin size={15} aria-hidden="true" /><span>{activity.location ? `${activity.offCampus ? 'Off campus · ' : ''}${activity.location}` : 'Location to be confirmed'}</span></li>
         <li><CalendarDays size={15} aria-hidden="true" /><span>{fees?.weeks ? `${fees.weeks} sessions · ${TERM_LABEL[TERM]}` : `${TERM_LABEL[TERM]} · sessions TBC`}</span></li>
         <li><Building2 size={15} aria-hidden="true" /><span>{extra.provider ? `Run by ${extra.provider}` : activity.invitationOnly ? 'By invitation or selection' : KIND_LABEL[activity.kind] ?? 'HeadStart ECA'}</span></li>
       </ul>
-      <dl className="v2-more v4-facts">
-        <dt>Group size</dt><dd>{activity.capacityMax !== null ? `${activity.capacityMin}–${activity.capacityMax}` : 'TBC'}</dd>
-        <dt>Fee</dt><dd>{feeText}</dd>
-      </dl>
+          <dl className="v2-more v4-facts">
+            <dt>Group size</dt><dd>{activity.capacityMax !== null ? `${activity.capacityMin}–${activity.capacityMax}` : 'TBC'}</dd>
+            <dt>Fee</dt><dd>{feeText}</dd>
+          </dl>
+        </div>
+      )}
       <div className="v2-card-actions v4-actions">
+        <button className="v4-details-btn" onClick={onExpand} aria-expanded={expanded} aria-controls={`v4-more-${day}-${activity.key}`}>
+          {expanded ? 'Hide details' : 'Details'}<ChevronDown size={15} aria-hidden="true" />
+        </button>
         {!selected && clashes.length > 0 ? (
           <button className="v2-btn is-outline" onClick={() => setConfirmSwap(true)}><ArrowLeftRight size={15} />Swap in</button>
         ) : (

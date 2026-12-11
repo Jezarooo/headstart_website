@@ -825,3 +825,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .v3-assigned-row { display: flex; align-items: center; gap: 8px; }
 .v3-assigned-row .v3-check-row { align-items: center; }
 .v3-assigned-row .v3-check-row .v3-checkbox { margin-top: 0; }
+
+/* Compact desktop cards: details open on request (ECA team feedback, 11 Dec 2026). */
+.v2-grid:has(> .v4-card.is-compact) { align-items: start; }
+.v4-card.is-compact .v4-facts { margin-top: 0; }
+.v4-card-more { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.v4-blurb-full { margin: 0; font-size: .9rem; line-height: 1.5; color: #334155; }
+.v4-blurb-full.is-placeholder { font-style: italic; color: #94a3b8; }
+.v4-card.is-compact .v4-actions { justify-content: space-between; align-items: center; }
+.v4-details-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 2px; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 700; color: var(--navy-2, #003057); cursor: pointer; }
+.v4-details-btn:hover { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+.v4-details-btn:focus-visible { outline: 3px solid rgba(240, 179, 35, .7); outline-offset: 2px; border-radius: 4px; }
+.v4-details-btn svg { transition: transform .2s ease; }
+.v4-card.is-open .v4-details-btn svg { transform: rotate(180deg); }
+.v4-details-btn { white-space: nowrap; }
+.v4-card.is-compact .v4-actions { gap: 8px; }
+.v4-card.is-compact .v4-actions .v2-btn { min-width: 0; white-space: nowrap; padding-inline: 14px; }
+.v4-card-more .v4-facts dd, .v4-card-more .v4-meta li span { white-space: normal; overflow: visible; }
