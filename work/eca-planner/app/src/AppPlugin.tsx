@@ -176,6 +176,13 @@ function useIsMobile(query = '(max-width: 760px)') {
   return match;
 }
 
+/** How many activities run on each weekday (an activity on two days counts once for each). */
+export function countByDay(activities: Activity[]): Map<Weekday, number> {
+  const counts = new Map<Weekday, number>();
+  activities.forEach((activity) => new Set(activity.sessions.map((session) => session.day)).forEach((day) => counts.set(day, (counts.get(day) ?? 0) + 1)));
+  return counts;
+}
+
 export default function AppPlugin() {
   const [state, setState] = useState<State>(loadState);
   const term: TermKey = state.term ?? 't23';
@@ -238,25 +245,24 @@ export default function AppPlugin() {
     return counts;
   }, [eligible]);
 
-  const dayCounts = useMemo(() => {
-    const counts = new Map<Weekday, number>();
-    eligible.forEach((activity) => new Set(activity.sessions.map((session) => session.day)).forEach((day) => counts.set(day, (counts.get(day) ?? 0) + 1)));
-    return counts;
-  }, [eligible]);
   const activeFilterCount = interests.length + days.length + (cost !== 'all' ? 1 : 0) + (search.trim() ? 1 : 0);
 
-  const filtered = eligible.filter((activity) => {
+  // Every filter except the day filter. The day buttons count from this, so their numbers match what
+  // the list shows once a category, kind or search is chosen (ECA team feedback, 11 Dec 2026).
+  const matchesOtherFilters = (activity: Activity) => {
     if (interests.length && !interests.includes(interestOf(activity))) return false;
     if (cost === 'included' && !activity.quotaBased) return false;
     if (cost === 'paid' && activity.quotaBased) return false;
-    if (days.length && !activity.sessions.some((session) => days.includes(session.day))) return false;
     if (search.trim()) {
       const needle = search.trim().toLowerCase();
       if (![activity.title, activity.location ?? '', hof(activity).provider ?? ''].some((text) => text.toLowerCase().includes(needle))) return false;
     }
     if (hideClashes && !child.selected.includes(activity.key) && selected.some((item) => activitiesConflict(activity, item))) return false;
     return true;
-  });
+  };
+  const otherFiltered = eligible.filter(matchesOtherFilters);
+  const dayCounts = countByDay(otherFiltered);
+  const filtered = otherFiltered.filter((activity) => !days.length || activity.sessions.some((session) => days.includes(session.day)));
 
   const dayGroups = weekdays
     .filter((day) => !days.length || days.includes(day))
@@ -466,7 +472,7 @@ export default function AppPlugin() {
                 const on = days.includes(day);
                 const count = dayCounts.get(day) ?? 0;
                 return (
-                  <button key={day} className={`v3-day ${on ? 'is-on' : ''}`} aria-pressed={on} disabled={!count} onClick={() => setDays(toggleIn(days, day))}>
+                  <button key={day} className={`v3-day ${on ? 'is-on' : ''}`} aria-pressed={on} disabled={!count && !on} onClick={() => setDays(toggleIn(days, day))}>
                     <strong>{DAY_SHORT[day]}</strong>
                     <span>{count ? `${count} ${count === 1 ? 'activity' : 'activities'}` : 'none'}</span>
                   </button>
