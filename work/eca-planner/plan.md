@@ -1,6 +1,6 @@
 # Plan: ECA planner on headstartphuket.com with live sheet data
 
-- Task: `feat/eca-planner` · opened 2026-11-24 · rewritten 2026-11-24 (v4 mockup + ECA master sheet)
+- Task: `feat/eca-planner` · opened 2026-11-24 · rewritten 2026-11-24 (v4 mockup + ECA master sheet) · Round 2 (ECA team feedback) added 2026-12-11, at the end
 - Live baseline (Gate 1): `Site-Scripts/live-site-backups-2026-11-23`
 - Roadmap: `eca-planner`
 - Project folder: [README.md](README.md) · integration detail: [docs/integration.md](docs/integration.md)
@@ -135,3 +135,89 @@ What could go wrong: a mistake in the sheet reaches parents quickly. That's why 
 - Extra-ECA fee per campus and term (the `Website settings` tab).
 - Category and Provider columns in the feed; descriptions written in `WebsiteDesciptions`.
 - Hero photo.
+
+---
+
+## Round 2: ECA team feedback (added 11 Dec 2026)
+
+Since this plan was approved, the planner shipped as a **standalone demo plugin** (`plugin/headstart-eca-planner/`, bundled data snapshot, no Sheets link). Nick installed it on live behind Cloudflare Access at `/eca-planner-demo/` and made one fix, which is now in our copy (render-once counts only inside the loop). The ECA lead reviewed the demo. This round makes their changes to the plugin. The Sheets feed above stays on hold.
+
+**Wording rule:** every new piece of wording below is a **draft until Jeremy says yes**. The current text sits next to each draft.
+
+### Problem / goal
+Make the demo match the ECA team's feedback (9 points), fix the day-filter bug, and refresh the bundled data from the 11 Dec sheet (703 activities, up from 433).
+
+### Changes, file by file
+
+**A. `plugin/headstart-eca-planner/headstart-eca-planner.php`** (plugin version 0.1.0 → 0.2.0)
+1. Name: Plugin Name "HeadStart ECA Planner (demo)" → "HeadStart ECA Catalog Browser (demo)". The slug, shortcode `[hs_eca_planner]`, file names and `hs_` function names stay the same, so Nick's install updates in place.
+2. Bar under the title:
+   - Current: "Preview: this planner uses a snapshot of the ECA list and may not match Engage exactly. Always check and book in Engage."
+   - New (the ECA lead's own words): "This activity browser is designed to help you explore and organise your child's ECA options. Please remember that all ECA bookings must be made through your Engage Parent Portal."
+3. Loading and no-JavaScript text:
+   - Current: "Loading the ECA planner…" → draft "Loading the ECA Catalog Browser…"
+   - Current: "The ECA planner needs JavaScript. You can still book ECAs in the Parent Portal:" → draft "The ECA Catalog Browser needs JavaScript. ECAs are booked in the Engage Parent Portal:"
+
+**B. `app/src/AppPlugin.tsx`** (+ `app/src/v5.css` / `v4.css` for styling; rebuilt into `plugin/.../assets/`)
+4. **School terms (feedback 3):** remove the "Term 1 / Terms 2 & 3" switch. The browser shows one term, set in one place in the code (`CURRENT_TERM = 't23'`). Fees, session counts and "Estimated total" all follow it. Saved plans that had Term 1 chosen are moved to Terms 2 & 3.
+   - Draft reply to the ECA lead's question: "I meant the Term 1 / Terms 2 & 3 switch at the top of the planner. It swaps the sessions and fees shown. Since Term 1 is nearly over, we'll show Terms 2 & 3 only and remove the switch."
+5. **Printable timetable (feedback 4):** the printout becomes one timetable per child: a header row plus 15 rows (Monday–Friday × 3 ECA times), with 5 columns: **Day · Timeslot · Activity · ECA Type · Price**. Empty slots stay as blank rows, so the week's gaps are visible.
+   - The 3 ECA times, from the sheet: **early** (14:15–15:10 starts), **15:30** and **late** (16:10–16:30 starts). The row shows the activity's real time.
+   - Saturday activities get extra rows under Friday, only if any are chosen.
+   - ECA Type: "Included HeadStart ECA" / "Extra HeadStart ECA" / "Academy" / "Outside provider" / "School assigned ECA".
+   - Price: as the week panel shows it ("Included", the fee, or "TBC"). The estimated total goes underneath.
+6. **No booking wording (feedback 5):** "booking list" becomes "wish list". Each string, current → draft:
+   - "Booking checklist" (button and heading) → "Wish list"
+   - "Ready to book" (eyebrow) → "Your wish list"
+   - "Open Engage in another tab and tick each activity off as you book it. Places are first come, first served." → "Use this list when you book in the Engage Parent Portal. Places are first come, first served."
+   - "Ready? Open your checklist and book each activity in Engage." → "Happy with your choices? Open your wish list."
+   - "This is a plan only. Book every activity in Engage." → "This is a wish list only. All ECA bookings are made in the Engage Parent Portal."
+   - "Choose the term you're booking for, then your child's campus and year group." → "Choose your child's campus and year group." (the term switch goes, per 4)
+   - "Booking for" (term label) → removed with the switch
+   - How it works step 4: "Book each one in Engage using your checklist" → "Book in the Engage Parent Portal using your wish list"
+   - "List updated {date}. Nothing here is booked until you book it in Engage." → "List updated {date}. Nothing here is booked: all bookings are made in the Engage Parent Portal."
+   - "Clashes with X: pick one before booking" → "Clashes with X: pick one"
+   - "Add to plan" → "Add to wish list" · "Week plan" (panel eyebrow) → "Wish list"
+   - Print: title and header "ECA booking checklist" → "ECA wish list"; footer "This is a plan only. Places are confirmed only when booked in Engage (Parent Portal)." → "This is a wish list only. All ECA bookings must be made through your Engage Parent Portal."
+7. **School assigned ECA (feedback 6, 9-tooltip):**
+   - Short label. Current: "**My child has a school-assigned place** (Booster, VAPP, AEN or EAL). Only tick this if the school has told you." → draft: "**School assigned ECA**", with the ⓘ tooltip beside it. The multi-child table column "Assigned place" → "School assigned ECA".
+   - Tooltip. Current: "Some pupils are offered a place on a school-assigned programme: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational support) or EAL (English as an Additional Language). The school contacts families directly about these places. Only tick this if your child has been offered one."
+   - Draft: "Some ECAs are only open to pupils the school invites: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational needs support) and EAL (English as an Additional Language). The school contacts families directly about these. Tick this only if your child has been offered a place, and those ECAs will appear in the list."
+8. **Day filter bug (feedback 7):** reproduce it in the browser first. Likely cause: the day buttons count and enable days from the whole list, ignoring the chosen category. After picking "Sports", a day can say "12 activities" but show none, or the list jumps. The fix makes day counts follow the other filters (category, kind, search), and keeps a day that's switched on clickable so it can always be turned off. The exact fix is confirmed once the bug is reproduced.
+9. **Category count (feedback 8):** remove the "7 activities" line under each category tile.
+10. **Details on desktop (feedback 9):** desktop cards become compact like the phone cards: title, day and time, type and price, with Add and a "Details" button. Pressing it opens the blurb, sessions, location, provider and fee breakdown. One card open at a time.
+
+**C. Data:** `npm run data:hof && npm run data:public` from the 11 Dec sheet (done; not tracked), then `npm run build:plugin`. The rebuilt `assets/eca-planner.js|css` are tracked.
+
+**D. `plugin/headstart-eca-planner/readme.txt`, `README.md`:** new name, version 0.2.0, changelog.
+
+### Out of scope this round
+The Sheets feed, a fixed extra-ECA fee table, the ECA team's sheet fixes ([list](https://docs.google.com/document/d/1dmJsdn_obdVGCrp9pjTnSYKqfnE1RJLNQGmeLWDDpQA/edit)), and renaming the plugin slug.
+
+### Risks & rollback
+- **Saved plans in parents' browsers** (only staff can reach the demo): the term moves to Terms 2 & 3; chosen activities whose key is gone from the new data are dropped quietly, as now.
+- **Duplicate Unique Codes in the sheet** (41 activities share a key with another) can make two cards act as one when added. The planner already keys by campus + code. If the new data shows this in testing, I'll list it for the ECA team instead of working around it.
+- **Rollback:** Nick re-uploads the 0.1.0 zip (kept in `dist/` and in the handover's `rollback/`). Nothing is stored on the server.
+
+### Automated tests (Gate 4)
+- `php -l` on the plugin PHP (Local's PHP 8.2).
+- `npm test` (existing suite) and `tsc -b`, both green.
+- New unit tests: the timetable builder puts activities in the right day × time slot (early / 15:30 / late) and shows Saturday only when used; day counts follow the category filter.
+- `http://headstart.local/eca-planner-plugin/` returns 200 and loads `eca-planner.js` 0.2.0. The page isn't empty when Yoast and Divi are active (Nick's fix).
+
+### UAT checklist (Gate 5)
+- [ ] Title bar shows the ECA team's new text; the name reads "ECA Catalog Browser" wherever it appears.
+- [ ] No term switch; fees and session counts are for Terms 2 & 3.
+- [ ] No "book"/"booking"/"checklist" wording apart from "bookings must be made through your Engage Parent Portal"; the list is called "Wish list".
+- [ ] "School assigned ECA" label with the tooltip; ticking it shows Booster/VAPP/AEN/EAL activities.
+- [ ] Pick a category (e.g. Sports), then use the day filter: the list and day counts behave correctly; days can be switched on and off.
+- [ ] No counts under the category tiles.
+- [ ] Desktop cards are compact; "Details" opens and closes the extra information.
+- [ ] Print: one timetable per child, header + 15 rows, columns Day · Timeslot · Activity · ECA Type · Price, total underneath; fits A4.
+- [ ] Phone layout still works (step by step, wish list sheet, print).
+
+### Deploy notes (Nick)
+- Replace the plugin with `headstart-eca-planner-0.2.0.zip` (Plugins → Add New → Upload → Replace current), on the Cloudflare Access demo page. No settings, no database, no permalinks.
+- In Divi, change the demo page's hero title to "ECA Catalog Browser" (Jeremy does Divi edits).
+- Purge WP Super Cache and Cloudflare APO for `/eca-planner-demo/` only.
+- Smoke check: page loads the browser, new bar text, print preview shows the timetable.
