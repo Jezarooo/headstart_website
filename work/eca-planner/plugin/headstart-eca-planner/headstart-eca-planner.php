@@ -85,7 +85,12 @@ function hs_eca_planner_shortcode( $atts ) {
 	if ( $rendered ) {
 		return '';
 	}
-	$rendered = true;
+	// Only count a render inside the main loop: Yoast and Divi run the_content earlier
+	// (for meta descriptions etc.), and that used to use up the one render and leave the
+	// page empty. Fix by the live developer, carried over from live (11 Dec 2026).
+	if ( in_the_loop() ) {
+		$rendered = true;
+	}
 
 	$atts = shortcode_atts( array( 'notice' => '1' ), $atts, 'hs_eca_planner' );
 
