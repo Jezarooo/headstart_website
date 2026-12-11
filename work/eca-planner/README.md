@@ -59,8 +59,9 @@ After a new sheet download: put it in `data/` as `ECA Proposal HOF.xlsx`, run `n
 
 ## Open questions
 
-- Publish rule by Engage Status (see `docs/integration.md`).
-- Publish teacher names or not.
+- ~~Publish rule by Engage Status~~ Decided 11 Dec: hide Draft, Cancelled and Remove ECA; show the rest.
+- ~~Publish teacher names or not~~ Decided 11 Dec: not for now.
+- Sheet fixes for the ECA team (11 Dec 2026 list): https://docs.google.com/document/d/1dmJsdn_obdVGCrp9pjTnSYKqfnE1RJLNQGmeLWDDpQA/edit
 - Extra-ECA fees per campus and term (not in the sheet; the mockup uses Chaofah T2&3 6,750 and Cherngtalay T1 5,000, others TBC).
 - Category and Provider columns, and descriptions in `WebsiteDesciptions`.
 - Year-group ticks vs titles: 79 rows to fix (`data/generated/needs-attention.csv`).

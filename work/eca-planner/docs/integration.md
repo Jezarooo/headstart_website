@@ -61,9 +61,11 @@ This is more secure, but it needs a Google Cloud project, key handling and rotat
 | Provider | new column | For outside providers, e.g. "Dome Tennis". Currently only inferable from "… with X" text. |
 | Category | new column | Sport / Music, dance & drama / Art & making / STEM / Languages / Clubs & play / Academic support. The mockup guesses this from titles. |
 | Description | `WebsiteDesciptions` | 2–3 sentences, about 300 characters. |
-| Teacher / coach | K "Joined" | **Decision needed:** publish staff names or not. The parent's original app did. |
+| Teacher / coach | K "Joined" | **Decided 11 Dec 2026 (Jeremy): not shown for now.** Leave it out of the feed. |
 
-## Publish rule (decision needed)
+## Publish rule (decided 11 Dec 2026)
+
+**Decision (Jeremy, 11 Dec 2026):** parents see every activity except Draft, Cancelled and Remove ECA. Teacher names are not shown for now. The demo snapshot already follows this (`scripts/hof_to_json.py` drops Cancelled/Remove ECA, `scripts/public_snapshot.py` drops Draft and staff names).
 
 The Engage Status values in the sheet today are: Draft (244), Ready for approval (381), Change made (22), New ECA (21), Active in Engage (5), Cancelled, Remove ECA.
 
