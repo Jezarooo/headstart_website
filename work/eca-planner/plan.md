@@ -1,6 +1,6 @@
 # Plan: ECA planner on headstartphuket.com with live sheet data
 
-- Task: `feat/eca-planner` · opened 2026-11-24 · rewritten 2026-11-24 (v4 mockup + ECA master sheet) · Round 2 (ECA team feedback) added 2026-12-11, at the end
+- Task: `feat/eca-planner` · opened 2026-11-24 · rewritten 2026-11-24 (v4 mockup + ECA master sheet) · Round 2 (ECA team feedback) added 2026-12-11 · Round 3 (bar off, live Sheet feed) added 2026-12-14, at the end
 - Live baseline (Gate 1): `Site-Scripts/live-site-backups-2026-11-23`
 - Roadmap: `eca-planner`
 - Project folder: [README.md](README.md) · integration detail: [docs/integration.md](docs/integration.md)
@@ -221,3 +221,100 @@ The Sheets feed, a fixed extra-ECA fee table, the ECA team's sheet fixes ([list]
 - In Divi, change the demo page's hero title to "ECA Catalog Browser" (Jeremy does Divi edits).
 - Purge WP Super Cache and Cloudflare APO for `/eca-planner-demo/` only.
 - Smoke check: page loads the browser, new bar text, print preview shows the timetable.
+
+---
+
+## Round 3: bar off by default, live Google Sheet feed (added 14 Dec 2026)
+
+Round 2 (plugin 0.2.0, all 9 ECA team points) is built and waiting to go to Nick. Jeremy checked the width on `headstart.local` (14 Dec): the browser already fills the Divi row. The live demo page looks narrower because of how that page was built in Divi, not the plugin. Jeremy fixes that page in Divi; no code change.
+
+### Problem / goal
+1. Jeremy writes the page's headings and blurbs in Divi, so the plugin's own bar under the title should go.
+2. The browser still shows a snapshot bundled into the plugin (11 Dec). It should follow the ECA team's Google Sheet, so their changes reach parents within about 10 minutes without a new plugin release.
+3. The sheet has data problems that will show up on the site once it's live. They need listing for the ECA team.
+
+### Changes, file by file
+
+**A. `plugin/headstart-eca-planner/headstart-eca-planner.php`** (0.2.0 → 0.3.0)
+1. **Bar off by default.** `[hs_eca_planner]` outputs only the browser. `[hs_eca_planner notice="1"]` still shows the ECA lead's text, in case a page wants it.
+2. **Settings page:** Settings → ECA Catalog Browser, admins only (`manage_options`), with two fields: the published CSV link for `Website feed` and for `Website settings`. Only `https://docs.google.com/spreadsheets/…` links are accepted. Saved as two options (not autoloaded). The page also shows the last fetch time, row count and any header problem, so Jeremy can see the link working without opening the code.
+3. **REST route `GET /wp-json/hs/v1/eca-sheets`** (public, read-only, takes no input):
+   - fetches both CSVs with `wp_remote_get` (10 s timeout) and checks the header row against the agreed columns;
+   - caches for 10 minutes (transient `hs_eca_sheets`), and keeps a last good copy (option `hs_eca_sheets_last_good`, not autoloaded);
+   - if a fetch fails or the header is wrong, it serves the last good copy with `stale: true`;
+   - returns `{ fetchedAt, stale, feed, settings }`, with `Cache-Control: public, max-age=300`;
+   - if no links are set, it returns `404 not_configured` and the browser uses the bundled snapshot, so the plugin still works as the demo does today.
+4. `uninstall.php` also removes the new options and transient.
+
+**B. App: `app/src/lib/feed.ts` (new) + `AppPlugin.tsx`**
+5. **Feed converter in TypeScript,** porting the rules from `scripts/hof_to_json.py` + `public_snapshot.py`:
+   - publish rule (decided 11 Dec): hide Draft, Cancelled and Remove ECA;
+   - drop rows with no day/time or no year groups;
+   - eligibility from the `Years` column; kind from `Type`; both terms' fees; provider; description;
+   - Category: the sheet's `Category` column when filled, otherwise today's guess from the title;
+   - fees and free allowances from `Website settings`; a blank shows "TBC", never a guess.
+6. **Loading:** the browser asks the endpoint first and falls back to the bundled snapshot if it isn't configured or can't be reached. The "List updated {date}" line uses `fetchedAt`. When `stale` is true it adds: "This list may be out of date."
+7. **Saved wish lists** stay keyed by campus + Unique Code, so they survive the switch from snapshot to live data.
+
+**C. The Google Sheet** (not code; set up in the ECA master)
+8. A `Website feed` tab and a `Website settings` tab, laid out as in `docs/integration.md`, published to the web as CSV (only those two tabs). Who sets it up is decided with Jeremy (below). I write the exact steps and formulas into `docs/sheet-setup.md`.
+
+**D. Sheet review: `docs/sheet-issues.md` (new), for the ECA team**
+From the 11 Dec copy (685 parent-facing rows):
+
+| Problem | Rows | Effect on the site |
+|---|---|---|
+| Year-group ticks disagree with the title (e.g. "Years 2 to 4" ticked for Year 1) | 58 | Wrong children see the activity (or don't). Once the feed is live, the ticks decide. |
+| No year groups ticked | 45 | Hidden from everyone |
+| No day or time | 6 | Hidden |
+| Two activities share a Unique Code on one campus | 37 codes | Adding one can add or replace the other in a wish list |
+| No Category column | all | Categories are guessed from titles |
+| No descriptions (`WebsiteDesciptions` is empty) | all | Cards have no blurb |
+| Provider filled for only 86 rows | 599 blank | Outside providers not named on cards |
+| Extra-ECA fee missing: Chaofah Term 1, Cherngtalay Terms 2 & 3 | 2 settings | Fee shows "TBC" |
+
+The doc lists every row (campus, sheet row, Unique Code, programme, problem). It's regenerated by `npm run data:hof` from a fresh download, and the settings page shows the same header check once the feed is live.
+
+**E. `readme.txt`, `README.md`:** version 0.3.0, changelog, how to set the links.
+
+### Out of scope this round
+Fixing the sheet's data (the ECA team does that), changing the live demo page in Divi (Jeremy), booking or availability from Engage, renaming the plugin slug.
+
+### Risks & rollback
+- **A sheet mistake reaches parents within about 10 minutes.** Mitigated by the publish rule, dropping rows with no time or years, "TBC" for unreadable fees, and the issues list before launch.
+- **Someone renames or moves a feed column:** the header check fails and the last good copy is served with "may be out of date". The settings page shows the problem.
+- **Internal data exposure:** only the two website tabs are published, never the master. Check the published CSVs' columns before launch (UAT).
+- **The sheet is unpublished or Google is down:** last good copy, then the bundled snapshot.
+- **Caching:** the REST response isn't page-cached by WP Super Cache or Cloudflare APO (`/wp-json/`). The page HTML is cached as normal, and the data loads after the page.
+- **Rollback:** reinstall 0.2.0 (zip kept in `dist/`). The new options are harmless if left behind.
+
+### Automated tests (Gate 4)
+- `php -l` on the plugin PHP (Local's PHP 8.2); `npm test`; `tsc -b`.
+- New unit tests for `feed.ts`, from real 11 Dec rows: publish rule, a no-time row, a no-years row, title/ticks mismatch (ticks win), Chaofah 3 free vs Cherngtalay 2, a blank extra fee → TBC, a bad header → rejected, a duplicate Unique Code.
+- Endpoint checks on `headstart.local`, using local copies of the CSVs served from `headstart.local` until the real tabs are published:
+  - no links set → 404 `not_configured`, and the page still loads from the snapshot;
+  - links set → 200 with both CSVs; a second call within 10 minutes returns the same `fetchedAt`;
+  - broken link → 200 with `stale: true` and the last good data;
+  - a non-Google link is refused on save;
+  - `/eca-planner-plugin/` → 200, loads `eca-planner.js` 0.3.0, no bar under the hero.
+
+### UAT checklist (Gate 5)
+- [ ] No bar under the hero on the local page; `notice="1"` brings it back.
+- [ ] Settings → ECA Catalog Browser: paste the two links, save, and see the fetch time and row count.
+- [ ] With the links set, the list matches the published `Website feed` tab (pick 3 activities and compare).
+- [ ] Edit one activity's time in the feed tab: the site shows it within about 10 minutes.
+- [ ] With a link broken on purpose, the page still works and says the list may be out of date.
+- [ ] The published CSVs contain no staff, accounting or hours columns.
+- [ ] A wish list made on 0.2.0 is still there after updating.
+- [ ] `docs/sheet-issues.md` is clear enough to send to the ECA team.
+
+### Deploy notes (Nick)
+- Replace the plugin with `headstart-eca-planner-0.3.0.zip`. Then Settings → ECA Catalog Browser → paste the two published CSV links (Jeremy sends them).
+- Settings → Permalinks → Save (new REST route).
+- Purge WP Super Cache and Cloudflare APO for the demo page.
+- Smoke check: `/wp-json/hs/v1/eca-sheets` returns both CSVs; the page loads with today's data and no bar.
+
+### Decisions needed
+- **The master sheet's link,** and who builds the two website tabs: Jeremy with my steps, the ECA team with a guide, or me with edit access.
+- **Category and descriptions:** whether the ECA team will fill the new Category column and the blurbs before launch. Until then the site guesses categories and shows no blurbs.
+- **Extra-ECA fees** for Chaofah Term 1 and Cherngtalay Terms 2 & 3.
