@@ -1,5 +1,5 @@
-=== HeadStart ECA Catalog Browser (demo) ===
-Version: 0.2.0
+=== HeadStart ECA Catalog Browser ===
+Version: 0.3.0
 Requires at least: 6.0
 Requires PHP: 7.4
 
@@ -14,13 +14,19 @@ All bookings are made in the Engage Parent Portal. The term shown is set in the 
 == Use ==
 1. Upload and activate the plugin.
 2. On a page (Divi: full-width row, Code module) add:  [hs_eca_planner]
-   Optional: [hs_eca_planner notice="0"] hides the notice bar.
+   Optional: [hs_eca_planner notice="1"] shows the ECA lead's note above the browser (off by default).
+   Connect the sheet: Settings → ECA Catalog Browser → paste the Apps Script web app address
+   (see apps-script/README.md in the HeadStart repo). Leave it empty to use the bundled list.
 3. Purge WP Super Cache and Cloudflare for that page after publishing.
 
 == Data and privacy ==
-- Activity data is a bundled snapshot of the ECA sheet (11 Dec 2026), without draft activities,
-  staff names or internal columns. It does not connect to Google Sheets or Engage.
-- Nothing is sent to or stored on the server. Each family's plan is kept only in their own browser
+- Activity data comes from the ECA sheet through a Google Apps Script web app that returns only the
+  public columns (no staff names, Engage status, hours or accounting codes). WordPress fetches it on the
+  server, keeps the last good copy (option hs_eca_sheets_last_good) and serves that at once; when it is over
+  10 minutes old a fresh copy is fetched in the background (WP-Cron), because Google takes about 15 seconds.
+  Route: GET /wp-json/hs/v1/eca-sheets (public, read-only, no input). Without an address the browser uses a
+  bundled copy of the sheet (15 Dec 2026).
+- Nothing about families is sent to or stored on the server. Each family's plan is kept only in their own browser
   (localStorage) and can be cleared from the page.
 - The page is set to noindex while this is a demo (filter: hs_eca_planner_noindex).
 - Fonts and colours come from the site theme (Montserrat / Open Sans).
@@ -40,3 +46,13 @@ used and adapted with their permission.
   filter counts follow the other filters; no counts on category tiles; compact cards with Details on
   desktop; printed wish list is a timetable; data from the 11 Dec sheet; render-once fix from live.
 0.1.0 (24 Nov 2026) - first demo.
+
+== Changelog ==
+= 0.3.0 (15 Dec 2026) =
+- Reads the ECA sheet live through a Google Apps Script web app; Settings → ECA Catalog Browser page with Fetch now.
+- Notice bar off by default (notice="1" brings it back).
+- "Enrolled in a HeadStart Academy" tick box per child: Academy sessions show only when ticked.
+- One activity per Unique Code (Primary and Secondary rows merged, with all their years).
+- Times written 16;30 or 15.30 are read; private lessons and academy package rows already listed day by day are left out.
+= 0.2.0 (11 Dec 2026) =
+- ECA team feedback: name, one term, printable week timetable, wish list wording, day filter fix, compact desktop cards.

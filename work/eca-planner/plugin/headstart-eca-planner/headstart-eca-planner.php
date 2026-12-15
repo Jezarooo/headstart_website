@@ -144,8 +144,9 @@ add_filter( 'wp_robots', 'hs_eca_planner_robots' );
 /* ---------------------------------------------------------------------------------------------
  * Live data: the ECA sheet through a Google Apps Script web app (0.3.0).
  * WordPress fetches the script's address on the server, so the address isn't shown to visitors.
- * The reply is checked, cached for 10 minutes, and kept as a "last good" copy for when Google
- * or the sheet has a problem. The browser falls back to its bundled snapshot if nothing works.
+ * The reply is checked and kept as a "last good" copy. Google takes about 15 seconds to answer, so
+ * visitors are always served the last good copy at once; when it is over 10 minutes old, a fresh copy
+ * is fetched in the background (WP-Cron). The browser falls back to its bundled snapshot if nothing works.
  * ------------------------------------------------------------------------------------------- */
 
 /**
@@ -203,7 +204,7 @@ function hs_eca_planner_fetch_feed() {
 		return new WP_Error( 'not_configured', 'No Apps Script address is set.' );
 	}
 	$started  = microtime( true );
-	$response = wp_remote_get( $url, array( 'timeout' => 20, 'redirection' => 5 ) );
+	$response = wp_remote_get( $url, array( 'timeout' => 60, 'redirection' => 5 ) );
 	$error    = null;
 	$data     = null;
 	if ( is_wp_error( $response ) ) {
@@ -231,7 +232,7 @@ function hs_eca_planner_fetch_feed() {
 		return new WP_Error( 'fetch_failed', $error );
 	}
 	$payload = array( 'fetchedAt' => gmdate( 'c' ), 'data' => $data );
-	set_transient( HS_ECA_PLANNER_CACHE, $payload, HS_ECA_PLANNER_CACHE_TTL );
+	set_transient( HS_ECA_PLANNER_CACHE, 1, HS_ECA_PLANNER_CACHE_TTL );
 	update_option( HS_ECA_PLANNER_LAST_GOOD_OPTION, $payload, false );
 	return $payload;
 }
@@ -245,32 +246,47 @@ function hs_eca_planner_rest_feed() {
 	if ( ! hs_eca_planner_feed_url() ) {
 		return new WP_Error( 'not_configured', 'The ECA sheet connection is not set up.', array( 'status' => 404 ) );
 	}
-	$payload = get_transient( HS_ECA_PLANNER_CACHE );
-	$stale   = false;
+	$payload = get_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
 	if ( ! is_array( $payload ) ) {
+		// First use: nothing saved yet, so wait for Google once.
 		$payload = hs_eca_planner_fetch_feed();
 		if ( is_wp_error( $payload ) ) {
-			$payload = get_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
-			if ( ! is_array( $payload ) ) {
-				return new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
-			}
-			$stale = true;
-			// Try Google again in a minute rather than on every visit.
-			set_transient( HS_ECA_PLANNER_CACHE, $payload + array( 'stale' => true ), MINUTE_IN_SECONDS );
+			return new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
 		}
-	} elseif ( ! empty( $payload['stale'] ) ) {
-		$stale = true;
+	} elseif ( false === get_transient( HS_ECA_PLANNER_CACHE ) ) {
+		hs_eca_planner_schedule_refresh();
 	}
+	$status   = get_option( HS_ECA_PLANNER_STATUS_OPTION );
 	$response = new WP_REST_Response(
 		array(
 			'fetchedAt' => $payload['fetchedAt'],
-			'stale'     => $stale,
+			// The last check failed and the copy is over a day old: the browser says it may be out of date.
+			'stale'     => is_array( $status ) && ! empty( $status['error'] ) && strtotime( $payload['fetchedAt'] ) < time() - DAY_IN_SECONDS,
 			'data'      => $payload['data'],
 		)
 	);
 	$response->header( 'Cache-Control', 'public, max-age=300' );
 	return $response;
 }
+
+/**
+ * Ask WP-Cron to fetch a fresh copy soon, once. The transient marks the copy as fresh for 10 minutes
+ * (or 1 minute after a failure, so Google isn't asked on every visit).
+ */
+function hs_eca_planner_schedule_refresh() {
+	set_transient( HS_ECA_PLANNER_CACHE, 1, HS_ECA_PLANNER_CACHE_TTL );
+	if ( ! wp_next_scheduled( 'hs_eca_planner_refresh_event' ) ) {
+		wp_schedule_single_event( time(), 'hs_eca_planner_refresh_event' );
+	}
+}
+add_action(
+	'hs_eca_planner_refresh_event',
+	function () {
+		if ( is_wp_error( hs_eca_planner_fetch_feed() ) ) {
+			set_transient( HS_ECA_PLANNER_CACHE, 1, MINUTE_IN_SECONDS );
+		}
+	}
+);
 
 add_action(
 	'rest_api_init',
@@ -300,6 +316,7 @@ function hs_eca_planner_sanitize_feed_url( $value ) {
 	if ( '' === $value || hs_eca_planner_is_script_url( $value ) ) {
 		if ( $value !== hs_eca_planner_feed_url() ) {
 			delete_transient( HS_ECA_PLANNER_CACHE );
+			delete_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
 		}
 		return $value;
 	}
@@ -355,7 +372,7 @@ function hs_eca_planner_settings_page() {
 	?>
 	<div class="wrap">
 		<h1>ECA Catalog Browser</h1>
-		<p>The browser reads the ECA sheet through a Google Apps Script web app. WordPress checks the sheet at most every 10 minutes and keeps the last good copy if the sheet or Google has a problem. Leave the address empty to use the list bundled with the plugin.</p>
+		<p>The browser reads the ECA sheet through a Google Apps Script web app. Visitors always get the last good copy straight away; when it is over 10 minutes old, WordPress fetches a fresh one in the background (Google takes about 15 seconds). If the sheet or Google has a problem, the last good copy stays. Leave the address empty to use the list bundled with the plugin.</p>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'hs_eca_planner' ); ?>
 			<table class="form-table" role="presentation">
@@ -388,7 +405,7 @@ function hs_eca_planner_settings_page() {
 				<input type="hidden" name="action" value="hs_eca_planner_refresh">
 				<?php wp_nonce_field( 'hs_eca_planner_refresh' ); ?>
 				<?php submit_button( 'Fetch now', 'secondary', 'submit', false ); ?>
-				<span class="description">Use after changing the sheet, to skip the 10-minute wait.</span>
+				<span class="description">Use after changing the sheet, to skip the 10-minute wait. Takes about 15 seconds.</span>
 			</form>
 		<?php endif; ?>
 	</div>
