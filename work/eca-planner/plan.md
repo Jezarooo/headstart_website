@@ -253,7 +253,7 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
    - returns `{ generatedAt, campuses: {…} }` as JSON.
 2. `appsscript.json` (manifest: time zone Asia/Bangkok, read-only Sheets scope).
 3. `README.md`: how to paste, deploy and redeploy, written for Jeremy.
-4. **Deploy (Jeremy, on the test copy):** Extensions → Apps Script → paste → Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone. I can't create or deploy scripts from here. Jeremy sends me the web app address.
+4. **Deploy (Claude, on the test copy, 15 Dec decision):** Claude sets it up in Jeremy's own Chrome (Claude in Chrome, signed in as his personal Google account): Extensions → Apps Script → paste the repo files → Deploy → New deployment → Web app → Execute as: Me → Who has access: Anyone. Google's "allow this script to see your spreadsheets" screen is Jeremy's to click. Claude records the web app address in `apps-script/README.md`.
 5. **Test (me):** fetch the address from the Mac, check the JSON against the copy (row counts per campus, 10 sample activities compared cell by cell, no internal columns present), and time it.
 
 ### B. Plugin `plugin/headstart-eca-planner/` (0.2.0 → 0.3.0)
@@ -274,10 +274,11 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
     - years come from the ticks (TRUE/FALSE or 1/0); the title is only used to check them;
     - times accept `:`, `.` and `;` (Swim Gold rows were dropped by the old parser because of `16;30`);
     - leave out Duty, internal and monitoring rows (as now), **private lessons** (different format, per the ECA team), and rows with no day/time or no years;
-    - publish rule by Engage Status: see the decision below;
+    - publish rule (kept, 15 Dec): rows marked Cancelled or Remove ECA are left out; every other status shows. The status text itself is never shown to parents;
     - fees: `#N/A` or blank shows "TBC", never a guess;
     - category: guessed from the title (as now) until the sheet has a Category column.
-11. **Academy tick box:** "Is your child enrolled in a HeadStart Academy?" under School assigned ECA, per child, with an ⓘ tooltip. In the sheet, academies are the Type "Academies" (about 83 rows per campus, sections "HeadStart Academies for Primary/Secondary Pupils"). What ticking it changes is a decision (below); the wording is a draft until Jeremy says yes. Saved wish lists keep working; the tick is stored per child like School assigned ECA.
+11. **Academy tick box (decided 15 Dec: works like the School assigned ECA box):** "Is your child enrolled in a HeadStart Academy?" under School assigned ECA, per child, with an ⓘ tooltip. Academy sessions (Type "Academies", about 83 rows per campus) are hidden unless it's ticked, exactly as VAPP/assigned sessions are today. The wording is a draft until Jeremy says yes. Saved wish lists keep working; the tick is stored per child.
+11a. **Academy package rows.** Most academies have a "package" row covering several days (e.g. "Tue / Fri", package fee, `#N/A` weeks) next to one row per day with its own fee. Showing both would list each academy twice. Until the ECA team says which rows parents pick and pay for (asked in the check sheet), the browser shows the day rows and leaves out a package row when day rows with the same title and time exist; the test for it uses Basketball U11 (Chaofah rows 302 to 304).
 12. **Loading:** the browser asks the endpoint first, falls back to the bundled snapshot, shows "List updated {date}" from `fetchedAt`, and adds "This list may be out of date." when `stale` is true.
 13. The bundled snapshot is refreshed from the copy at build time, so the fallback is recent.
 
@@ -285,15 +286,24 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
 14. `npm run sheet:check` (new script) reads the Apps Script JSON and writes the check list, matched by Unique Code:
     - year ticks vs title, **both ways** (missing years as well as extra ones), after merging Primary/Secondary rows;
     - no day/time, no years, `#N/A` fees, merged pairs whose details differ, codes that aren't 8 characters, stray header rows;
-    - combined rows that repeat separate rows (e.g. a "Tue / Fri" row next to separate Tuesday and Friday rows with the same title).
+    - academy package rows next to day rows, and the same activity under two codes (e.g. HeadStart Choir, Cherngtalay rows 37 and 146);
+    - blank Type, a code with no activity.
+    The first pass was done by hand on 15 Dec from the live master (read only): 11 open rows rechecked (column J), 54 new rows added (rows 119 to 172, "New, found 15 Dec").
 15. The results replace the Issues tab in the existing check sheet ("ECA sheet: website data check"), keeping the ECA team's notes and Fixed ticks for codes still listed. The repo keeps a CSV copy as our record.
 
+### E. Test on V2 (`headstart-v2.local`)
+16. When 0.3.0 passes UAT here, I write `work/eca-planner/v2-handover.md`: the plugin zip path, where to paste the script address, the shortcode, and what to check. This repo never does V2 work, so a V2 chat (in `~/Desktop/Websites/HeadStart-V2`, following its own rules and hub gate) installs the plugin on V2 and tests it with the same test-copy script. I'll offer that V2 chat as a new session with the handover as its brief.
+
+### Follow-ups (not this round)
+- **Private lessons:** leave out for now; Jeremy confirms later whether to show one card on how to book them.
+- Term 1 totals show `#VALUE!` on some outside-provider rows (Beyond Books, Graphic Design and others). Not shown: the browser uses Terms 2 & 3.
+
 ### Out of scope this round
-Editing the master sheet; deploying the script on the master or a school account (needs the decision below; that's a later step before launch); Category, Provider and description content (the ECA team's); the live demo page's Divi row and hero text (Jeremy); booking or availability from Engage.
+Editing the master sheet; deploying the script on the master (a later step before launch); Category, Provider and description content (the ECA team's); the live demo page's Divi row and hero text (Jeremy); booking or availability from Engage.
 
 ### Risks & rollback
 - **School data in a personal Drive:** the copy is named "DELETE AFTER TESTING" and is deleted once the connection is moved to the school account.
-- **The script runs as Jeremy.** If his access to the master changes, a script on the master would stop working. Hence the launch decision below; the test copy is unaffected.
+- **The test script runs as Jeremy's personal account.** At launch it moves to communications.north@headstartphuket.com (decided 15 Dec), so it doesn't depend on a personal account.
 - **The web app address is public.** Anyone with it gets the same public columns parents see on the site, nothing more. The address isn't shown on the site: WordPress fetches it on the server.
 - **A column is renamed or moved:** the script's header check fails, WordPress keeps serving the last good copy with "may be out of date", and the settings page shows the error.
 - **Google quotas:** WordPress calls the script at most every 10 minutes per cache miss, well within Apps Script's daily limits.
@@ -328,13 +338,13 @@ Editing the master sheet; deploying the script on the master or a school account
 
 ### Deploy notes (later, with the combined pack for Nick)
 - Only when Jeremy says the combined pack is done, and after a fresh live export (newest backup is 23 Nov).
-- Before launch: deploy the script on the master under the agreed school account, put that address in Settings → ECA Catalog Browser on live, and delete the test copy.
+- Before launch: deploy the script on the master as communications.north@headstartphuket.com, put that address in Settings → ECA Catalog Browser on live, and delete the test copy.
 - Replace the plugin with `headstart-eca-planner-0.3.0.zip`; Settings → Permalinks → Save (new REST route); purge WP Super Cache and Cloudflare APO for the page.
 - Smoke check: `/wp-json/hs/v1/eca-sheets` returns data with today's `fetchedAt`; the page shows today's list and no bar.
 
-### Decisions needed
-- **Academy tick box: what ticking it changes.** Options: (a) academy sessions are hidden unless it's ticked, like School assigned ECA; (b) academy sessions show for everyone, and ticking marks them as already covered by the academy rather than priced; (c) something else.
-- **Publish rule.** The ECA team says Engage Status "reflects the status in Engage, not more". Do we still hide Draft, Cancelled and Remove ECA (decided 11 Dec), or use another column?
-- **Script owner at launch:** which school account deploys the script on the master (e.g. a shared ECA or communications account, not a personal one).
-- **Private lessons:** leave out entirely, or show one card linking to how to book them.
-- Category, Provider and descriptions (the ECA team), and the two missing extra-ECA fees (Chaofah Term 1, Cherngtalay Terms 2 & 3).
+### Decisions
+- Academy tick box: works like the School assigned ECA box (Jeremy, 15 Dec).
+- Publish rule: keep leaving out Cancelled and Remove ECA rows (Claude's default, 15 Dec; Jeremy can change it).
+- Script owner at launch: communications.north@headstartphuket.com (Jeremy, 15 Dec).
+- Private lessons: follow-up, Jeremy to confirm.
+- Still with the ECA team: academy package rows, Category, Provider, descriptions, the two missing extra-ECA fees.
