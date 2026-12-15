@@ -262,8 +262,8 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
 8. **REST route `GET /wp-json/hs/v1/eca-sheets`** (public, read-only, no input):
    - fetches the Apps Script address on the server (`wp_remote_get`, 20 s timeout, follows Google's redirect);
    - checks the reply is the expected JSON shape;
-   - caches it for 10 minutes (transient `hs_eca_sheets`) and keeps a last good copy (option `hs_eca_sheets_last_good`, not autoloaded);
-   - on failure, serves the last good copy with `stale: true`;
+   - keeps a last good copy (option `hs_eca_sheets_last_good`, not autoloaded) and always serves it at once; when it is over 10 minutes old (transient `hs_eca_sheets` gone), WP-Cron fetches a fresh copy in the background. **Changed during the build (15 Dec):** Google takes about 15 seconds to answer, too long to make a visitor wait;
+   - `stale: true` only when the last check failed and the copy is over a day old;
    - returns `{ fetchedAt, stale, data }` with `Cache-Control: public, max-age=300`;
    - with no address set, returns `404 not_configured`, and the browser uses the bundled snapshot as now.
 9. `uninstall.php` removes the new options and transient. `readme.txt` / `README.md`: 0.3.0 changelog and setup.
@@ -319,7 +319,7 @@ Editing the master sheet; deploying the script on the master (a later step befor
 - Endpoint checks on `headstart.local`:
   - no address set → 404 `not_configured`, page still loads from the snapshot;
   - address set → 200 with data; a second call within 10 minutes → same `fetchedAt`;
-  - broken address → 200 with `stale: true` and the last good data;
+  - broken address → 200 with the last good data at once; the settings page shows the error (`stale: true` once the copy is a day old);
   - a non-`script.google.com` address is refused on save;
   - `/eca-planner-plugin/` → 200, loads `eca-planner.js` 0.3.0, no bar under the hero.
 
