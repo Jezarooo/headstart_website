@@ -5,13 +5,39 @@ import {
   AlertTriangle, ArrowLeftRight, ChevronLeft, ChevronRight, SlidersHorizontal, Building2, CalendarDays, Check, ChevronDown, ClipboardList, Clock, ExternalLink, FlaskConical, GraduationCap, Info, Languages, MapPin, Music, Palette,
   Plus, Printer, Puzzle, Search, Trophy, Users, X, type LucideIcon,
 } from 'lucide-react';
-import catalogJson from './data/public.generated.json';
+import feedSnapshot from './data/feed-snapshot.json';
+import { convertFeed, isFeed, type Feed } from './lib/feed';
 import { activitiesConflict, formatGrade, isSpecialKind } from './lib/planner';
 import { buildTimetable, SLOT_LABEL } from './lib/timetable';
 import { grades, weekdays, type Activity, type Campus, type CatalogSnapshot, type Grade, type Weekday } from './types';
 import './v5.css';
 
-const catalog = catalogJson as unknown as CatalogSnapshot & { meta: { campuses?: Record<string, { freeHeadStartEcas: number | null }> } };
+type BrowserCatalog = Pick<CatalogSnapshot, 'activities'> & { meta: { generatedAt: string; campuses?: Record<string, { freeHeadStartEcas: number | null }> } };
+// The list starts as the copy bundled with the plugin and is replaced by the live sheet when WordPress has it
+// (Settings → ECA Catalog Browser). Both go through the same converter (lib/feed.ts).
+let catalog: BrowserCatalog = convertFeed(feedSnapshot as unknown as Feed).catalog as unknown as BrowserCatalog;
+let activitiesByKey = new Map(catalog.activities.map((activity) => [activity.key, activity]));
+function useCatalog() {
+  const [info, setInfo] = useState({ version: 0, generatedAt: catalog.meta.generatedAt, stale: false });
+  useEffect(() => {
+    const url = document.getElementById('hs-eca-planner')?.dataset.feed;
+    if (!url) return;
+    const controller = new AbortController();
+    fetch(url, { signal: controller.signal, credentials: 'omit' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body: { fetchedAt?: string; stale?: boolean; data?: unknown } | null) => {
+        if (!body || !isFeed(body.data)) return;
+        const next = convertFeed(body.data).catalog as unknown as BrowserCatalog;
+        if (!next.activities.length) return;
+        catalog = next;
+        activitiesByKey = new Map(catalog.activities.map((activity) => [activity.key, activity]));
+        setInfo((current) => ({ version: current.version + 1, generatedAt: catalog.meta.generatedAt, stale: Boolean(body.stale) }));
+      })
+      .catch(() => { /* keep the bundled list */ });
+    return () => controller.abort();
+  }, []);
+  return info;
+}
 
 // ---- v4: data from the ECA master sheet (both terms, campus allowances, descriptions) ----
 type TermKey = 't1' | 't23';
@@ -81,6 +107,8 @@ function StepHeading({ n, id, title, hint }: { n: number; id?: string; title: st
 }
 
 // Draft wording (11 Dec 2026), pending Jeremy's OK. Was: 'Some pupils are offered a place on a school-assigned programme: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational support) or EAL (English as an Additional Language). The school contacts families directly about these places. Only tick this if your child has been offered one.'
+// Draft wording (15 Dec 2026), pending Jeremy's OK.
+const ACADEMY_HELP = 'HeadStart Academies (football, basketball, swimming and others) are for pupils enrolled in an Academy. Tick this only if your child is enrolled, and the Academy sessions for their year group will appear in the list.';
 const ASSIGNED_HELP = 'Some ECAs are only open to pupils the school invites: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational needs support) and EAL (English as an Additional Language). The school contacts families directly about these. Tick this only if your child has been offered a place, and those ECAs will appear in the list.';
 
 function InfoTip({ id, text }: { id: string; text: string }) {
@@ -113,7 +141,7 @@ const thb = (value: number) => `${value.toLocaleString('en-GB')} THB`;
 
 type CostFilter = 'all' | 'included' | 'paid';
 // Each child keeps their own filter choices: siblings rarely enjoy the same things.
-interface Child { id: string; name: string; campus: Campus; grade: Grade; selected: string[]; showAssigned: boolean; interests?: Interest[]; days?: Weekday[]; cost?: CostFilter }
+interface Child { id: string; name: string; campus: Campus; grade: Grade; selected: string[]; showAssigned: boolean; showAcademy?: boolean; interests?: Interest[]; days?: Weekday[]; cost?: CostFilter }
 interface State { children: Child[]; activeId: string; term?: TermKey; setupDone?: boolean }
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -131,7 +159,6 @@ function loadState(): State {
   return { children: [child], activeId: child.id };
 }
 
-const activitiesByKey = new Map(catalog.activities.map((activity) => [activity.key, activity]));
 function priceFor(activity: Activity, selectedKeys: string[]): number | null {
   if (!activity.quotaBased) return termFee(activity);
   const quota = selectedKeys.map((key) => activitiesByKey.get(key)).filter((item): item is Activity => Boolean(item && item.quotaBased)).map((item) => item.key);
@@ -188,6 +215,7 @@ export function countByDay(activities: Activity[]): Map<Weekday, number> {
 }
 
 export default function AppPlugin() {
+  const catalogInfo = useCatalog();
   const [state, setState] = useState<State>(loadState);
   const term: TermKey = CURRENT_TERM;
   const [search, setSearch] = useState('');
@@ -240,7 +268,10 @@ export default function AppPlugin() {
     activity.campus === child.campus
     && activity.grades.includes(child.grade)
     && activity.sessions.length > 0
-    && (child.showAssigned || !isSpecialKind(activity.kind))), [child.campus, child.grade, child.showAssigned]);
+    && (child.showAssigned || !isSpecialKind(activity.kind))
+    && (child.showAcademy || activity.kind !== 'academy')),
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- catalogInfo.version changes when the live list arrives
+  [child.campus, child.grade, child.showAssigned, child.showAcademy, catalogInfo.version]);
 
   const interestCounts = useMemo(() => {
     const counts = new Map<Interest, number>();
@@ -313,7 +344,7 @@ export default function AppPlugin() {
   }, [state.activeId]);
 
   const toggleIn = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
-  const updated = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(catalog.meta.generatedAt));
+  const updated = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(catalogInfo.generatedAt));
 
   const week = (
     <WeekPanel
@@ -342,7 +373,7 @@ export default function AppPlugin() {
             <p className="v2-eyebrow">Fees at a glance</p>
             <p><strong>{freeFor(child.campus)} HeadStart ECAs included</strong> each term at {CAMPUS_LABEL[child.campus]}. Each extra HeadStart ECA is <strong>{EXTRA_FEE[child.campus][term] === null ? 'a fee to be confirmed' : thb(EXTRA_FEE[child.campus][term] as number)}</strong> for {TERM_LABEL[term]}. Academies and outside providers charge their own fee.</p>
           </div>
-          <p className="v2-fresh"><span className="v2-dot" aria-hidden="true" />List updated {updated}. Nothing here is booked: all bookings are made in the Engage Parent Portal.</p>
+          <p className="v2-fresh"><span className="v2-dot" aria-hidden="true" />List updated {updated}.{catalogInfo.stale ? ' This list may be out of date.' : ''} Nothing here is booked: all bookings are made in the Engage Parent Portal.</p>
         
     </>
   );
@@ -385,12 +416,20 @@ export default function AppPlugin() {
                 </label>
                 <InfoTip id="v3-assigned-help" text={ASSIGNED_HELP} />
               </div>
+              <div className="v3-assigned-row">
+                <label className="v3-check-row">
+                  <input type="checkbox" checked={Boolean(child.showAcademy)} onChange={(event) => updateChild({ showAcademy: event.target.checked })} />
+                  <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
+                  <span><strong>Enrolled in a HeadStart Academy</strong></span>
+                </label>
+                <InfoTip id="v3-academy-help" text={ACADEMY_HELP} />
+              </div>
             </>
           ) : (
             <div className="v3-kids" role="radiogroup" aria-label="Choose which child you are planning for">
               <div className="v3-kids-head">
                 <span />
-                <span>Name</span><span>Campus</span><span>Year group</span><span className="v3-kids-head-tip">School assigned ECA <InfoTip id="v3-assigned-help-head" text={ASSIGNED_HELP} /></span><span />
+                <span>Name</span><span>Campus</span><span>Year group</span><span className="v3-kids-head-tip">School assigned ECA <InfoTip id="v3-assigned-help-head" text={ASSIGNED_HELP} /></span><span className="v3-kids-head-tip">HeadStart Academy <InfoTip id="v3-academy-help-head" text={ACADEMY_HELP} /></span><span />
               </div>
               {state.children.map((item, index) => {
                 const on = item.id === child.id;
@@ -421,11 +460,16 @@ export default function AppPlugin() {
                       <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
                       <span>Yes</span>
                     </label>
+                    <label className="v3-check-row is-compact" title="Only tick this if your child is enrolled in a HeadStart Academy.">
+                      <input type="checkbox" checked={Boolean(item.showAcademy)} onChange={(event) => updateChildById(item.id, { showAcademy: event.target.checked })} />
+                      <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
+                      <span>Yes</span>
+                    </label>
                     <button className="v3-kid-remove" aria-label={`Remove ${label}`} onClick={(event) => { event.stopPropagation(); removeChild(item.id); }}><X size={16} /></button>
                   </div>
                 );
               })}
-              <p className="v3-kids-note">The highlighted child is the one you're choosing activities for below. School assigned ECA means Booster, VAPP, AEN or EAL; only tick it if the school has offered your child a place.</p>
+              <p className="v3-kids-note">The highlighted child is the one you're choosing activities for below. School assigned ECA means Booster, VAPP, AEN or EAL; only tick it if the school has offered your child a place. Tick HeadStart Academy only if your child is enrolled in one.</p>
             </div>
           )}
           <div className="v3-who-actions">

@@ -358,7 +358,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* ===== Several children: one row each, a sticky "Planning for" bar, week switcher ===== */
 .v3-kids { display: flex; flex-direction: column; gap: 8px; }
-.v3-kids-head, .v3-kid { display: grid; grid-template-columns: 112px minmax(110px, 1fr) 196px minmax(110px, 150px) 150px 36px; align-items: center; gap: 12px; }
+.v3-kids-head, .v3-kid { display: grid; grid-template-columns: 112px minmax(110px, 1fr) 196px minmax(110px, 150px) 130px 130px 36px; align-items: center; gap: 12px; }
 .v3-kids-head { padding: 0 12px; font-family: var(--head); font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #a9c2dc; }
 .v3-kid { padding: 10px 12px; border: 2px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(255,255,255,.04); cursor: pointer; transition: border-color .2s ease, background .2s ease; }
 .v3-kid:hover { border-color: rgba(240,179,35,.6); }
