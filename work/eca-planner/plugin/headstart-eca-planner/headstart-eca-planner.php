@@ -166,7 +166,6 @@ function hs_eca_planner_intro( $image, $alt ) {
 
 	return '<section class="hs-eca-intro' . ( $img ? ' has-image' : '' ) . '" aria-labelledby="hs-eca-intro-title">'
 		. '<div class="hs-eca-intro__text">'
-		. '<p class="hs-eca-intro__eyebrow">' . esc_html__( 'A planning tool, not a booking system', 'hs-eca-planner' ) . '</p>'
 		. '<h2 id="hs-eca-intro-title" class="hs-eca-intro__title">' . esc_html__( 'Plan your child’s ECAs', 'hs-eca-planner' ) . '</h2>'
 		. '<p class="hs-eca-intro__lead">' . esc_html__( 'Use this ECA Catalog Browser to see the activities your child can join, try out different combinations across the week, spot clashes and estimate the cost for the term.', 'hs-eca-planner' ) . '</p>'
 		. '<div class="hs-eca-intro__important" role="note">'

@@ -454,12 +454,12 @@ export default function AppPlugin() {
                       </select>
                       <ChevronDown size={16} />
                     </span>
-                    <label className="v3-check-row is-compact" title="Booster, VAPP, AEN or EAL. Only tick this if the school has told you.">
+                    <label className="v3-check-row is-compact is-assigned" title="Booster, VAPP, AEN or EAL. Only tick this if the school has told you.">
                       <input type="checkbox" checked={item.showAssigned} onChange={(event) => updateChildById(item.id, { showAssigned: event.target.checked })} />
                       <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
                       <span>Yes</span>
                     </label>
-                    <label className="v3-check-row is-compact" title="Only tick this if your child is enrolled in a HeadStart Academy.">
+                    <label className="v3-check-row is-compact is-academy" title="Only tick this if your child is enrolled in a HeadStart Academy.">
                       <input type="checkbox" checked={Boolean(item.showAcademy)} onChange={(event) => updateChildById(item.id, { showAcademy: event.target.checked })} />
                       <span className="v3-checkbox" aria-hidden="true"><Check size={14} /></span>
                       <span>Yes</span>

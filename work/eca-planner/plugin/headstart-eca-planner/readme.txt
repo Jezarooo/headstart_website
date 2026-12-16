@@ -55,6 +55,8 @@ used and adapted with their permission.
 - Intro above the browser, words left and photo right, with a large IMPORTANT note that nothing is booked here.
   [hs_eca_planner intro_image="<media ID or URL>"] sets the photo; intro="0" hides the intro.
 - The sticky day bar now stays on top of the red "Clashes with" badges.
+- The wish list column scrolls inside itself when it is taller than the window.
+- The child table fits laptop screens; it stacks each child when the table is narrow.
 - "Enrolled in a HeadStart Academy" tick box per child: Academy sessions show only when ticked.
 - One activity per Unique Code (Primary and Secondary rows merged, with all their years).
 - Times written 16;30 or 15.30 are read; private lessons and academy package rows already listed day by day are left out.

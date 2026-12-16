@@ -149,6 +149,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* My week */
 .v2-week-col { position: sticky; top: 130px; }
+/* Never taller than the window below its sticky top, so the totals and "Open your wish list" can always be
+   reached: when the wish list is long, the column scrolls inside itself. */
+.v2-week-col { max-height: calc(100vh - 146px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(0, 48, 87, .35) transparent; border-radius: 16px; }
 .v2-week { display: flex; flex-direction: column; gap: 16px; padding: 22px; border-radius: 14px; background: var(--navy); color: #fff; }
 .v2-week-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
 .v2-week-head .v2-eyebrow { color: #a9c2dc; }
@@ -362,8 +365,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 
 /* ===== Several children: one row each, a sticky "Planning for" bar, week switcher ===== */
-.v3-kids { display: flex; flex-direction: column; gap: 8px; }
-.v3-kids-head, .v3-kid { display: grid; grid-template-columns: 112px minmax(110px, 1fr) 196px minmax(110px, 150px) 130px 130px 36px; align-items: center; gap: 12px; }
+.v3-kids { display: flex; flex-direction: column; gap: 8px; container: hs-kids / inline-size; }
+.v3-kids-head, .v3-kid { display: grid; grid-template-columns: 104px minmax(80px, 1fr) 188px minmax(96px, 150px) minmax(80px, 130px) minmax(80px, 130px) 32px; align-items: center; gap: 10px; }
 .v3-kids-head { padding: 0 12px; font-family: var(--head); font-size: .66rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #a9c2dc; }
 .v3-kid { padding: 10px 12px; border: 2px solid rgba(255,255,255,.14); border-radius: 12px; background: rgba(255,255,255,.04); cursor: pointer; transition: border-color .2s ease, background .2s ease; }
 .v3-kid:hover { border-color: rgba(240,179,35,.6); }
@@ -402,24 +405,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .v3-focus-add { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px; border: 2px dashed rgba(255,255,255,.35); border-radius: 50px; background: transparent; color: #cfe0f0; font-family: var(--head); font-size: .75rem; font-weight: 700; }
 .v3-focus-add:hover { border-color: var(--gold); color: #fff; }
 .has-focus .v3-day-heading { top: 158px; }
-.has-focus .v2-week-col { top: 162px; }
+.has-focus .v2-week-col { top: 162px; max-height: calc(100vh - 178px); }
 
 .v3-week-switch { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: .75rem; color: #a9c2dc; }
 .v3-week-switch .v2-select select { height: 34px; min-width: 0; padding: 0 32px 0 12px; font-size: .82rem; }
 
-@media (max-width: 1100px) {
+/* Stack each child row when the table itself is too narrow for all seven columns (container query: it
+   follows the space the table actually has, which depends on the page layout, not just the screen). */
+@container hs-kids (max-width: 760px) {
   .v3-kids-head { display: none; }
-  .v3-kid { grid-template-columns: auto minmax(0, 1fr) 36px; grid-template-areas: "pick name remove" "campus year year" "assigned assigned assigned"; }
+  .v3-kid { grid-template-columns: auto minmax(0, 1fr) 36px; grid-template-areas: "pick name remove" "campus year year" "assigned assigned assigned" "academy academy academy"; }
   .v3-kid-pick { grid-area: pick; }
   .v3-kid-input { grid-area: name; }
   .v3-kid-remove { grid-area: remove; }
   .v3-kid .v2-segment { grid-area: campus; }
   .v3-kid .v2-select { grid-area: year; }
-  .v3-kid .v3-check-row { grid-area: assigned; }
-  .v3-check-row.is-compact span:last-child::before { content: "School-assigned place: "; color: #a9c2dc; }
+  .v3-kid .v3-check-row.is-assigned { grid-area: assigned; }
+  .v3-kid .v3-check-row.is-academy { grid-area: academy; }
+  .v3-check-row.is-compact.is-assigned span:last-child::before { content: "School assigned ECA: "; color: #a9c2dc; }
+  .v3-check-row.is-compact.is-academy span:last-child::before { content: "HeadStart Academy: "; color: #a9c2dc; }
 }
 @media (max-width: 600px) {
-  .v3-kid { grid-template-columns: auto minmax(0, 1fr) 36px; grid-template-areas: "pick name remove" "campus campus campus" "year year year" "assigned assigned assigned"; }
+  .v3-kid { grid-template-columns: auto minmax(0, 1fr) 36px; grid-template-areas: "pick name remove" "campus campus campus" "year year year" "assigned assigned assigned" "academy academy academy"; }
   .v3-kid .v2-segment { display: flex; }
   .v3-kid .v2-segment button { flex: 1; }
   .v3-focus { top: 90px; padding: 8px 10px; border-radius: 12px; }
@@ -474,7 +481,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .v3-week-child select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* "Assigned place" header on one line, with an info tooltip */
-.v3-kids-head > span { white-space: nowrap; }
+/* Headings wrap inside their own column instead of running into the next one (the tick-box columns are 130px). */
+.v3-kids-head { align-items: end; }
+.v3-kids-head > span { white-space: normal; line-height: 1.3; min-width: 0; }
+.v3-kids-head-tip .v3-tip { flex: none; }
 .v3-kids-head-tip { display: inline-flex; align-items: center; gap: 4px; }
 .v3-tip { position: relative; display: inline-flex; vertical-align: middle; }
 .v3-tip-btn { width: 22px; height: 22px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: var(--gold); cursor: help; }
