@@ -1,0 +1,3 @@
+local_only: workflow tooling only: tools/hs, lib.sh, pre-commit hook and tests; nothing runs on the live site
+built_at: 2026-12-16T15:07:47+0700
+head: b774ee17
