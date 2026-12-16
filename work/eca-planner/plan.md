@@ -294,6 +294,21 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
 ### E. Test on V2 (`headstart-v2.local`)
 16. When 0.3.0 passes UAT here, I write `work/eca-planner/v2-handover.md`: the plugin zip path, where to paste the script address, the shortcode, and what to check. This repo never does V2 work, so a V2 chat (in `~/Desktop/Websites/HeadStart-V2`, following its own rules and hub gate) installs the plugin on V2 and tests it with the same test-copy script. I'll offer that V2 chat as a new session with the handover as its brief.
 
+### F. Added 16 Dec 2026 (Jeremy's UAT notes)
+1. **Day heading bar under the clash badges (bug).** When the list scrolls, the navy day bar sticks to the top but the red "Clashes with …" badges show on top of it. Cause: both sit on the same layer (`z-index: 2` in `app/src/v5.css`), so the badges, which come later in the page, win. Fix in `v5.css`:
+   - `.v3-day-heading` goes to `z-index: 5`, still below the step bar and top bars (6) so it slides under them;
+   - each card `.v2-card` gets `isolation: isolate`, so its badges and tooltips stack inside the card and can never rise above the day bar.
+2. **Intro section above the browser, 50/50: words left, photo right.** Built into the plugin, so it looks the same on the live site and V2 and ships with the plugin; no Divi work.
+   - `headstart-eca-planner.php`: the shortcode prints the section above the browser. New shortcode options: `intro="0"` hides it; `intro_image="<media ID or URL>"` sets the photo (a media ID gives WordPress's responsive sizes). With no photo the words take the full width. On a phone the photo stacks under the words.
+   - Styles in the plugin's own stylesheet, scoped to the section, in the browser's colours (navy, gold) and fonts.
+   - Photo for testing: `uploads/2026/08/swim-pic.jpg` (squad with coach at the pool, already on the site). Jeremy can swap it on the page at any time.
+   - **Draft wording (needs Jeremy's yes):**
+     - Small heading: "A planning tool, not a booking system"
+     - Heading: "Plan your child's ECAs"
+     - Text: "Use this ECA Catalog Browser to see the activities your child can join, try out different combinations across the week, spot clashes and estimate the cost for the term."
+     - Highlighted note: "**Nothing here is booked or reserved.** All ECA bookings must be made through the Engage Parent Portal, where places are first come, first served."
+   - The browser's own "Nothing here is booked" line under the steps stays, as a reminder further down.
+
 ### Follow-ups (not this round)
 - **Private lessons:** leave out for now; Jeremy confirms later whether to show one card on how to book them.
 - Term 1 totals show `#VALUE!` on some outside-provider rows (Beyond Books, Graphic Design and others). Not shown: the browser uses Terms 2 & 3.
@@ -335,6 +350,11 @@ Editing the master sheet; deploying the script on the master (a later step befor
 - [ ] The script's JSON (open the address in a browser) has no staff, accounting or hours data.
 - [ ] A wish list made on 0.2.0 is still there after updating.
 - [ ] The rebuilt check sheet is clear enough to send to the ECA team.
+
+F checks:
+- [ ] Scroll the activity list past cards marked "Clashes with …": the navy day bar stays on top of the red badges, on desktop and phone.
+- [ ] The intro section shows above the browser: words left, photo right on desktop; photo under the words on a phone.
+- [ ] `intro="0"` hides it; a page with no `intro_image` shows the words full width.
 
 ### Deploy notes (later, with the combined pack for Nick)
 - Only when Jeremy says the combined pack is done, and after a fresh live export (newest backup is 23 Nov).
