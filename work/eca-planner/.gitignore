@@ -8,3 +8,6 @@ data/generated/
 app/src/data/hof.generated.json
 app/src/data/public.generated.json
 dist/
+
+# Vite's dependency cache (rebuilt automatically)
+app/.vite/
