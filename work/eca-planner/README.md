@@ -72,10 +72,10 @@ Change of approach agreed with Jeremy: ship the planner as a **standalone WordPr
 
 | Path | What it is | In git? |
 |---|---|---|
-| `plugin/headstart-eca-planner/` | The plugin: `headstart-eca-planner.php`, `assets/eca-planner.js|css`, `readme.txt`, `uninstall.php` | yes |
+| `Site-Scripts/plugins/headstart-eca-planner/` (repo root) | The plugin, as on live (moved there 16 Dec 2026 from Nick's 0.3.1; the old `plugin/` copy is in `_archive/`) | yes |
 | `dist/headstart-eca-planner-0.1.0.zip` | Upload-ready zip | no (build output) |
 | `app/src/AppPlugin.tsx` | Production app (v5 with mockup switches and sample text removed) | yes |
 | `scripts/public_snapshot.py` | Makes the slim public data: no drafts, staff names or internal columns | yes |
 
-Rebuild: `npm run data:hof && npm run data:public && npm run build:plugin` (from `app/`), then zip `plugin/headstart-eca-planner`.
+Rebuild: `npm run build:plugin` (from `app/`) writes `assets/` straight into `Site-Scripts/plugins/headstart-eca-planner/`. After refreshing the bundled list (`app/src/data/feed-snapshot.json`), run `python3 -I scripts/filter_snapshot.py app/src/data/feed-snapshot.json` (from this folder) so internal rows stay out. Changed files reach Nick through `tools/hs handover`; no zip.
 Local test page: http://headstart.local/eca-planner-plugin/ (plugin activated locally).

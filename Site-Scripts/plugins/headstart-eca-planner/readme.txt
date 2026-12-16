@@ -1,5 +1,5 @@
 === HeadStart ECA Catalog Browser ===
-Version: 0.3.1
+Version: 0.4.0
 Requires at least: 6.0
 Requires PHP: 7.4
 
@@ -42,6 +42,11 @@ Based on the HeadStart ECA Picker built by a HeadStart parent (github.com/damura
 used and adapted with their permission.
 
 == Changelog ==
+= 0.4.0 (16 Dec 2026) =
+- Styles read the site's design tokens when it has them (the V2 rebuild's --hsds-* colours, corners, shadows and fonts),
+  with today's values as fallbacks, so a site without them looks exactly as before. Sticky bars follow
+  --hs-eca-sticky-top (default 88px), which a theme can set to its header height. Thai font fallbacks added.
+  The bundled list is now cleaned at build time with the 0.3.1 rules, so rebuilds keep internal rows out.
 = 0.3.1 (16 Dec 2026) =
 - Review fixes. The REST route never fetches from Google inside a visitor's request: with no saved copy it schedules a
   WP-Cron fetch and answers 503 at once. Saving a new script address keeps the last good copy (only the 10-minute marker

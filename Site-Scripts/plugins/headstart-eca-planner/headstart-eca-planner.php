@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       HeadStart ECA Catalog Browser
  * Description:       Parent-facing ECA Catalog Browser. Add the [hs_eca_planner] shortcode to a page (in Divi: a Code module in a full-width row). Reads the ECA sheet through a Google Apps Script web app (Settings → ECA Catalog Browser), cached for 10 minutes; falls back to a bundled snapshot.
- * Version:           0.3.1
+ * Version:           0.4.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            HeadStart International School Phuket
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HS_ECA_PLANNER_VERSION', '0.3.1' );
+define( 'HS_ECA_PLANNER_VERSION', '0.4.0' );
 define( 'HS_ECA_PLANNER_FEED_OPTION', 'hs_eca_planner_feed_url' );
 define( 'HS_ECA_PLANNER_STATUS_OPTION', 'hs_eca_planner_feed_status' );
 define( 'HS_ECA_PLANNER_LAST_GOOD_OPTION', 'hs_eca_sheets_last_good' );
