@@ -142,7 +142,7 @@ What could go wrong: a mistake in the sheet reaches parents quickly. That's why 
 
 Since this plan was approved, the planner shipped as a **standalone demo plugin** (`plugin/headstart-eca-planner/`, bundled data snapshot, no Sheets link). Nick installed it on live behind Cloudflare Access at `/eca-planner-demo/` and made one fix, which is now in our copy (render-once counts only inside the loop). The ECA lead reviewed the demo. This round makes their changes to the plugin. The Sheets feed above stays on hold.
 
-**Wording rule:** every new piece of wording below is a **draft until Jeremy says yes**. The current text sits next to each draft.
+**Wording rule:** every new piece of wording below is a **draft until Jeremy says yes**. The current text sits next to each draft. **Approved 16 Dec 2026** (Jeremy: "Wording approved"): the School assigned ECA tooltip, the Academy tooltip, the wish-list strings and the terms reply.
 
 ### Problem / goal
 Make the demo match the ECA team's feedback (9 points), fix the day-filter bug, and refresh the bundled data from the 11 Dec sheet (703 activities, up from 433).
@@ -226,7 +226,7 @@ The Sheets feed, a fixed extra-ECA fee table, the ECA team's sheet fixes ([list]
 
 ## Round 3: live sheet connection (Apps Script), academy tick box, data fixes (rewritten 15 Dec 2026)
 
-Round 2 (plugin 0.2.0, all 9 ECA team points) is built and not yet sent to Nick. Its draft wording (tooltip, terms reply, wish-list strings) still needs Jeremy's OK. Width: checked on `headstart.local` on 14 Dec; the browser fills the Divi row. The live demo page needs its Divi row set the same way (Jeremy, in Divi; no code).
+Round 2 (plugin 0.2.0, all 9 ECA team points) is built and not yet sent to Nick. Its wording (tooltip, terms reply, wish-list strings) was approved by Jeremy on 16 Dec. Width: checked on `headstart.local` on 14 Dec; the browser fills the Divi row. The live demo page needs its Divi row set the same way (Jeremy, in Divi; no code).
 
 This round replaces the 14 Dec version, which used a published CSV. Jeremy now has editor access to the master and asked for an **Apps Script** connection, tested on a **copy**.
 
@@ -277,7 +277,7 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
     - publish rule (kept, 15 Dec): rows marked Cancelled or Remove ECA are left out; every other status shows. The status text itself is never shown to parents;
     - fees: `#N/A` or blank shows "TBC", never a guess;
     - category: guessed from the title (as now) until the sheet has a Category column.
-11. **Academy tick box (decided 15 Dec: works like the School assigned ECA box):** "Is your child enrolled in a HeadStart Academy?" under School assigned ECA, per child, with an ⓘ tooltip. Academy sessions (Type "Academies", about 83 rows per campus) are hidden unless it's ticked, exactly as VAPP/assigned sessions are today. The wording is a draft until Jeremy says yes. Saved wish lists keep working; the tick is stored per child.
+11. **Academy tick box (decided 15 Dec: works like the School assigned ECA box):** "Is your child enrolled in a HeadStart Academy?" under School assigned ECA, per child, with an ⓘ tooltip. Academy sessions (Type "Academies", about 83 rows per campus) are hidden unless it's ticked, exactly as VAPP/assigned sessions are today. Wording approved by Jeremy on 16 Dec. Saved wish lists keep working; the tick is stored per child.
 11a. **Academy package rows.** Most academies have a "package" row covering several days (e.g. "Tue / Fri", package fee, `#N/A` weeks) next to one row per day with its own fee. Showing both would list each academy twice. Until the ECA team says which rows parents pick and pay for (asked in the check sheet), the browser shows the day rows and leaves out a package row when day rows with the same title and time exist; the test for it uses Basketball U11 (Chaofah rows 302 to 304).
 12. **Loading:** the browser asks the endpoint first, falls back to the bundled snapshot, shows "List updated {date}" from `fetchedAt`, and adds "This list may be out of date." when `stale` is true.
 13. The bundled snapshot is refreshed from the copy at build time, so the fallback is recent.
