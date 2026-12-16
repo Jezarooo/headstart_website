@@ -2,14 +2,16 @@
 /**
  * HeadStart ECA Catalog Browser: read-only feed from the ECA master sheet.
  *
- * Source of truth: work/eca-planner/apps-script/EcaFeed.gs in the HeadStart repo. It is its own file in the
+ * Source of truth: apps-script/eca-feed/EcaFeed.gs in the headstart-wp repo. It is its own file in the
  * sheet's Apps Script project (Extensions > Apps Script), next to the team's own files, which it doesn't touch.
  * @OnlyCurrentDoc (above) limits the project to this one spreadsheet. Never edit it only in Google.
  *
- * Deployed as a web app, it returns JSON with ONLY the columns parents see on the website:
+ * Deployed as a web app, it returns JSON with ONLY the columns and rows parents see on the website:
  * code, programme, day, time, location, group size, type, fees per term and the year-group ticks,
  * plus the section each row sits in and the campus banner. Staff names, teachers, accounting codes,
- * hours and Engage status never leave Google. Rows marked Cancelled or Remove ECA are left out here.
+ * hours, Engage status and the sheet row number never leave Google. Rows marked Cancelled or Remove ECA,
+ * and internal rows (staff duties, pastoral meetings, ECA monitoring, rainy-day cover; see isInternal_),
+ * are left out here. The WordPress plugin (0.3.1) filters the same rows again, so keep the two in step.
  */
 var FEED_VERSION = 1;
 var TABS = { chaofah: 'ChaofahCity ECAs (ALL)', cherngtalay: 'Cherngtalay ECAs (ALL)' };
@@ -28,6 +30,12 @@ var EXPECT = { 0: 'unique code', 3: 'programme', 4: 'engage status', 11: 'day of
   14: 'location', 21: 't1 fees', 27: 't2&3 fees', 33: 'pre school', 48: 'year 13' };
 var LAST_COL = 49;
 var EXCLUDE_STATUS = /cancelled|remove eca/i;
+
+// Internal rows, never public. Same rules as hs_eca_planner_is_internal_row() in the plugin and as the browser.
+function isInternal_(type, section, title) {
+  return /duty/i.test(type) || /rainy day|staff dut|for parents|leadership/i.test(section) ||
+    /leadership|\blead\b|meeting|monitoring/i.test(title) || /^eca monitoring/i.test(section);
+}
 
 function doGet() {
   try {
@@ -63,8 +71,9 @@ function buildFeed_() {
       }
       if (code.toLowerCase() === 'unique code') continue; // a copy of the header row
       if (EXCLUDE_STATUS.test(String(v[COL.status]))) continue;
+      if (isInternal_(t_(v[COL.type]), section, title)) continue;
       rows.push({
-        row: r + 1, code: code, title: title, section: section,
+        code: code, title: title, section: section,
         day: t_(v[COL.day]), time: t_(v[COL.time]), location: t_(v[COL.location]),
         capacity: t_(v[COL.capacity]), type: t_(v[COL.type]),
         t1: [t_(v[COL.t1Weeks]), t_(v[COL.t1PerSession]), t_(v[COL.t1Admin]), t_(v[COL.t1Total])],

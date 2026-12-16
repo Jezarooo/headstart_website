@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       HeadStart ECA Catalog Browser
  * Description:       Parent-facing ECA Catalog Browser. Add the [hs_eca_planner] shortcode to a page (in Divi: a Code module in a full-width row). Reads the ECA sheet through a Google Apps Script web app (Settings → ECA Catalog Browser), cached for 10 minutes; falls back to a bundled snapshot.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            HeadStart International School Phuket
@@ -17,13 +17,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'HS_ECA_PLANNER_VERSION', '0.3.0' );
+define( 'HS_ECA_PLANNER_VERSION', '0.3.1' );
 define( 'HS_ECA_PLANNER_FEED_OPTION', 'hs_eca_planner_feed_url' );
 define( 'HS_ECA_PLANNER_STATUS_OPTION', 'hs_eca_planner_feed_status' );
 define( 'HS_ECA_PLANNER_LAST_GOOD_OPTION', 'hs_eca_sheets_last_good' );
 define( 'HS_ECA_PLANNER_CACHE', 'hs_eca_sheets' );
 define( 'HS_ECA_PLANNER_CACHE_TTL', 10 * MINUTE_IN_SECONDS );
-define( 'HS_ECA_PLANNER_FIRST_TRY', 'hs_eca_sheets_first_try' );
 define( 'HS_ECA_PLANNER_MAX_BYTES', 5 * MB_IN_BYTES );
 define( 'HS_ECA_PLANNER_URL', plugin_dir_url( __FILE__ ) );
 define( 'HS_ECA_PLANNER_DIR', plugin_dir_path( __FILE__ ) );
@@ -116,9 +115,12 @@ function hs_eca_planner_shortcode( $atts ) {
 	if ( ! wp_script_is( 'hs-eca-planner', 'registered' ) ) {
 		hs_eca_planner_register_assets();
 	}
-	wp_enqueue_style( 'hs-eca-planner' );
-	wp_enqueue_style( 'hs-eca-planner-intro' );
-	wp_enqueue_script( 'hs-eca-planner' );
+	// Not on search results, archives or feeds, where the shortcode runs on an excerpt.
+	if ( is_singular() ) {
+		wp_enqueue_style( 'hs-eca-planner' );
+		wp_enqueue_style( 'hs-eca-planner-intro' );
+		wp_enqueue_script( 'hs-eca-planner' );
+	}
 
 	$portal = 'https://headstartphuket.com/en/parent-portal';
 	$html   = '';
@@ -251,6 +253,45 @@ function hs_eca_planner_check_feed( $data ) {
 }
 
 /**
+ * Whether a sheet row is internal (staff duties, pastoral meetings, rainy-day cover) and must not
+ * be public. Same rules the browser uses to hide these rows (assets/eca-planner.js: Oc, Su, Cu).
+ *
+ * @param array $row One feed row.
+ * @return bool
+ */
+function hs_eca_planner_is_internal_row( $row ) {
+	$type    = (string) ( $row['type'] ?? '' );
+	$section = (string) ( $row['section'] ?? '' );
+	$title   = (string) ( $row['title'] ?? '' );
+	return false !== stripos( $type, 'duty' )
+		|| preg_match( '/rainy day|staff dut|for parents|leadership/i', $section )
+		|| preg_match( '/leadership|\blead\b|meeting|monitoring/i', $title )
+		|| preg_match( '/^eca monitoring/i', $section );
+}
+
+/**
+ * Drop internal rows and the sheet row number from every campus list, so the public REST route
+ * serves only what parents see. The Apps Script cannot be changed from here, so this is the filter.
+ *
+ * @param array $data Checked feed.
+ * @return array
+ */
+function hs_eca_planner_filter_feed( $data ) {
+	foreach ( array( 'chaofah', 'cherngtalay' ) as $campus ) {
+		$rows = array();
+		foreach ( $data['campuses'][ $campus ]['rows'] as $row ) {
+			if ( ! is_array( $row ) || hs_eca_planner_is_internal_row( $row ) ) {
+				continue;
+			}
+			unset( $row['row'] );
+			$rows[] = $row;
+		}
+		$data['campuses'][ $campus ]['rows'] = $rows;
+	}
+	return $data;
+}
+
+/**
  * Fetch the feed from Google now. Saves the cache, the last good copy and a status line.
  *
  * @return array|WP_Error Feed data on success.
@@ -266,7 +307,7 @@ function hs_eca_planner_fetch_feed() {
 	$response = wp_safe_remote_get(
 		$url,
 		array(
-			'timeout'             => 60,
+			'timeout'             => 30,
 			'redirection'         => 5,
 			'limit_response_size' => HS_ECA_PLANNER_MAX_BYTES,
 		)
@@ -282,6 +323,8 @@ function hs_eca_planner_fetch_feed() {
 		$check = hs_eca_planner_check_feed( $data );
 		if ( true !== $check ) {
 			$error = $check;
+		} else {
+			$data = hs_eca_planner_filter_feed( $data );
 		}
 	}
 	$status = array(
@@ -314,18 +357,14 @@ function hs_eca_planner_rest_feed() {
 	}
 	$payload = get_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
 	if ( ! is_array( $payload ) ) {
-		// First use: nothing saved yet, so one request waits for Google. While it waits, and for a
-		// minute after a failure, other visitors get "not available" at once (the browser then shows
-		// its bundled list), so a wrong address can't tie up the server.
-		$unavailable = new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
-		if ( get_transient( HS_ECA_PLANNER_FIRST_TRY ) ) {
-			return $unavailable;
+		// Nothing saved yet: never wait for Google inside a visitor's request. Ask WP-Cron for a fetch
+		// and answer "not available" at once (the browser then shows its bundled list). The freshness
+		// transient (10 min after a schedule, 1 min after a failed fetch) throttles this, so a wrong
+		// address can't queue a fetch on every visit.
+		if ( false === get_transient( HS_ECA_PLANNER_CACHE ) ) {
+			hs_eca_planner_schedule_refresh();
 		}
-		set_transient( HS_ECA_PLANNER_FIRST_TRY, 1, MINUTE_IN_SECONDS );
-		$payload = hs_eca_planner_fetch_feed();
-		if ( is_wp_error( $payload ) ) {
-			return $unavailable;
-		}
+		return new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
 	} elseif ( false === get_transient( HS_ECA_PLANNER_CACHE ) ) {
 		hs_eca_planner_schedule_refresh();
 	}
@@ -396,9 +435,13 @@ function hs_eca_planner_sanitize_feed_url( $value ) {
 	$value = trim( (string) $value );
 	if ( '' === $value || hs_eca_planner_is_script_url( $value ) ) {
 		if ( $value !== hs_eca_planner_feed_url() ) {
+			// Keep the last good copy: if the new address is wrong, parents still get the old list.
+			// The next successful fetch replaces it.
 			delete_transient( HS_ECA_PLANNER_CACHE );
-			delete_transient( HS_ECA_PLANNER_FIRST_TRY );
-			delete_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
+			delete_option( HS_ECA_PLANNER_STATUS_OPTION );
+			if ( '' !== $value ) {
+				hs_eca_planner_schedule_refresh();
+			}
 		}
 		return $value;
 	}
