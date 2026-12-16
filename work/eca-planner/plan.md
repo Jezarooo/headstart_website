@@ -306,7 +306,7 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
      - Small heading: "A planning tool, not a booking system"
      - Heading: "Plan your child's ECAs"
      - Text: "Use this ECA Catalog Browser to see the activities your child can join, try out different combinations across the week, spot clashes and estimate the cost for the term."
-     - Highlighted note: "**Nothing here is booked or reserved.** All ECA bookings must be made through the Engage Parent Portal, where places are first come, first served."
+     - Highlighted note, led by a large **IMPORTANT** chip (gold on navy, with a warning icon, like the browser's other chips but bigger): "**Nothing here is booked or reserved.** All ECA bookings must be made through the Engage Parent Portal, where places are first come, first served." (Added 16 Dec at Jeremy's request.)
    - The browser's own "Nothing here is booked" line under the steps stays, as a reminder further down.
 
 ### Follow-ups (not this round)
@@ -354,6 +354,7 @@ Editing the master sheet; deploying the script on the master (a later step befor
 F checks:
 - [ ] Scroll the activity list past cards marked "Clashes with …": the navy day bar stays on top of the red badges, on desktop and phone.
 - [ ] The intro section shows above the browser: words left, photo right on desktop; photo under the words on a phone.
+- [ ] The booking note carries a large IMPORTANT chip that stands out at a glance.
 - [ ] `intro="0"` hides it; a page with no `intro_image` shows the words full width.
 
 ### Deploy notes (later, with the combined pack for Nick)
