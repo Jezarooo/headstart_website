@@ -23,6 +23,8 @@ define( 'HS_ECA_PLANNER_STATUS_OPTION', 'hs_eca_planner_feed_status' );
 define( 'HS_ECA_PLANNER_LAST_GOOD_OPTION', 'hs_eca_sheets_last_good' );
 define( 'HS_ECA_PLANNER_CACHE', 'hs_eca_sheets' );
 define( 'HS_ECA_PLANNER_CACHE_TTL', 10 * MINUTE_IN_SECONDS );
+define( 'HS_ECA_PLANNER_FIRST_TRY', 'hs_eca_sheets_first_try' );
+define( 'HS_ECA_PLANNER_MAX_BYTES', 5 * MB_IN_BYTES );
 define( 'HS_ECA_PLANNER_URL', plugin_dir_url( __FILE__ ) );
 define( 'HS_ECA_PLANNER_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -259,7 +261,16 @@ function hs_eca_planner_fetch_feed() {
 		return new WP_Error( 'not_configured', 'No Apps Script address is set.' );
 	}
 	$started  = microtime( true );
-	$response = wp_remote_get( $url, array( 'timeout' => 60, 'redirection' => 5 ) );
+	// The safe variant also checks each redirect's address; the size cap stops an oversized reply
+	// filling memory (the real feed is well under 1 MB; a cut-off reply fails the JSON check below).
+	$response = wp_safe_remote_get(
+		$url,
+		array(
+			'timeout'             => 60,
+			'redirection'         => 5,
+			'limit_response_size' => HS_ECA_PLANNER_MAX_BYTES,
+		)
+	);
 	$error    = null;
 	$data     = null;
 	if ( is_wp_error( $response ) ) {
@@ -303,10 +314,17 @@ function hs_eca_planner_rest_feed() {
 	}
 	$payload = get_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
 	if ( ! is_array( $payload ) ) {
-		// First use: nothing saved yet, so wait for Google once.
+		// First use: nothing saved yet, so one request waits for Google. While it waits, and for a
+		// minute after a failure, other visitors get "not available" at once (the browser then shows
+		// its bundled list), so a wrong address can't tie up the server.
+		$unavailable = new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
+		if ( get_transient( HS_ECA_PLANNER_FIRST_TRY ) ) {
+			return $unavailable;
+		}
+		set_transient( HS_ECA_PLANNER_FIRST_TRY, 1, MINUTE_IN_SECONDS );
 		$payload = hs_eca_planner_fetch_feed();
 		if ( is_wp_error( $payload ) ) {
-			return new WP_Error( 'unavailable', 'The ECA list is not available right now.', array( 'status' => 503 ) );
+			return $unavailable;
 		}
 	} elseif ( false === get_transient( HS_ECA_PLANNER_CACHE ) ) {
 		hs_eca_planner_schedule_refresh();
@@ -343,6 +361,14 @@ add_action(
 	}
 );
 
+// Deactivating the plugin drops any background fetch still waiting to run.
+register_deactivation_hook(
+	__FILE__,
+	function () {
+		wp_clear_scheduled_hook( 'hs_eca_planner_refresh_event' );
+	}
+);
+
 add_action(
 	'rest_api_init',
 	function () {
@@ -371,6 +397,7 @@ function hs_eca_planner_sanitize_feed_url( $value ) {
 	if ( '' === $value || hs_eca_planner_is_script_url( $value ) ) {
 		if ( $value !== hs_eca_planner_feed_url() ) {
 			delete_transient( HS_ECA_PLANNER_CACHE );
+			delete_transient( HS_ECA_PLANNER_FIRST_TRY );
 			delete_option( HS_ECA_PLANNER_LAST_GOOD_OPTION );
 		}
 		return $value;

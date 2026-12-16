@@ -10,3 +10,5 @@ delete_option( 'hs_eca_planner_feed_url' );
 delete_option( 'hs_eca_planner_feed_status' );
 delete_option( 'hs_eca_sheets_last_good' );
 delete_transient( 'hs_eca_sheets' );
+delete_transient( 'hs_eca_sheets_first_try' );
+wp_clear_scheduled_hook( 'hs_eca_planner_refresh_event' );
