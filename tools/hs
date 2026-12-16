@@ -269,6 +269,23 @@ cmd_learned() {
 cmd_save() {
   [ $# -gt 0 ] || hs_die "Usage: tools/hs save -m \"<type>(<scope>): <message>\" [-m \"body\"]"
   git add -A
+  # Plan not approved (never, or changed since): code waits. A plan save commits the rest.
+  local held="" subject="" a prev=""
+  if hs_branch | grep -Eq "$HS_BRANCH_RE" && ! hs_approved; then
+    held=$(git diff --cached --name-only --no-renames | grep -E "$HS_GATED_RE" || true)
+  fi
+  if [ -n "$held" ]; then
+    for a in "$@"; do [ "$prev" = -m ] && { subject=$a; break; }; prev=$a; done
+    case "$subject" in
+      plan:*|plan\(*) ;;
+      *) hs_die "The plan for $(hs_branch) is not approved (or work/$(hs_slug)/plan.md changed since approval), so code can't be committed yet:
+$(echo "$held" | sed 's/^/    /')
+Commit the plan on its own (tools/hs save -m \"plan($(hs_slug)): ...\") and ask the user to approve it." ;;
+    esac
+    printf '%s\n' "$held" | while IFS= read -r a; do git reset -q -- "$a"; done
+    hs_warn "Left uncommitted until the user approves the plan:"
+    echo "$held" | sed 's/^/    /' >&2
+  fi
   git diff --cached --quiet && { hs_info "Nothing to commit."; return 0; }
   git commit -q "$@"
   hs_ok "Committed: $(git log -1 --format=%s)"

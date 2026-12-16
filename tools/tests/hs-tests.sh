@@ -26,7 +26,8 @@ hs() { "$C/tools/hs" "$@"; }
 # Make main hold the tools under test, whichever branch the source repo is on.
 git checkout -q main 2>/dev/null || git checkout -q -b main
 git checkout -q "origin/$(git -C "$SRC" branch --show-current)" -- tools 2>/dev/null || true
-cp "$SRC"/tools/hs "$SRC"/tools/lib.sh tools/ ; mkdir -p tools/learning tools/templates tools/claude-code
+cp "$SRC"/tools/hs "$SRC"/tools/lib.sh tools/ ; mkdir -p tools/learning tools/templates tools/claude-code tools/git-hooks
+cp "$SRC"/tools/git-hooks/* tools/git-hooks/
 cp "$SRC"/tools/learning/snippets.tsv tools/learning/; cp "$SRC"/tools/templates/* tools/templates/
 cp "$SRC"/tools/claude-code/settings.json tools/claude-code/
 hs setup >/dev/null
@@ -89,6 +90,38 @@ check "records: capital APPROVED at the start" "hs status | grep -q EXECUTING"
 hs_uat_before=$(git rev-list --count HEAD)
 prompt 'UAT PASSED' >/dev/null
 check "records: UAT PASSED" "[ -f work/t-approve/UAT ]"
+
+section "Unapproved plan: code stays out (eca-planner 5de987c8, 16 Dec 2026)"
+git checkout -q main; hs start feat t-gate "Gate test" >/dev/null
+mkdir -p work/t-gate/app/src work/t-gate/plugin
+echo 'export const x = 1;' > work/t-gate/app/src/x.ts
+echo '.a{}' > work/t-gate/plugin/x.css
+echo '# notes' > work/t-gate/notes.md
+sed -i '' 's/TODO: //' work/t-gate/plan.md
+check "never approved: a plan save commits" "hs save -m 'plan(t-gate): filled in'"
+check "the plan and notes go in" "git show --name-only --format= HEAD | grep -qx work/t-gate/plan.md && git show --name-only --format= HEAD | grep -qx work/t-gate/notes.md"
+refute "task code doesn't" "git show --name-only --format= HEAD | grep -q 'work/t-gate/\(app\|plugin\)/'"
+check "it is left uncommitted" "git status --porcelain | grep -q 'work/t-gate/app/' && git status --porcelain | grep -q 'work/t-gate/plugin/'"
+check "and named in the message" "hs save -m 'plan(t-gate): again' 2>&1 | grep -q 'work/t-gate/app/src/x.ts'"
+refute "a non-plan save is refused" "hs save -m 'feat(t-gate): build'"
+check "naming the files" "hs save -m 'feat(t-gate): build' 2>&1 | grep -q 'work/t-gate/plugin/x.css'"
+echo '#!/bin/sh' > tools/new-tool.sh
+hs save -m 'plan(t-gate): x' >/dev/null 2>&1
+check "workflow tools count as code too" "git status --porcelain | grep -q 'tools/new-tool.sh' && ! git log --format= --name-only main..HEAD | grep -qx tools/new-tool.sh"
+mv tools/new-tool.sh "$TMP/"
+git add -A work/t-gate
+refute "the hook blocks it without hs too" "git commit -q -m 'feat(t-gate): sneak'"
+check "and names the file" "git commit -q -m 'feat(t-gate): sneak' 2>&1 | grep -q 'work/t-gate/app/src/x.ts'"
+git reset -q
+prompt 'approved' >/dev/null
+check "once approved, the code commits" "hs save -m 'feat(t-gate): build' && [ -z \"\$(git status --porcelain)\" ]"
+echo "more" >> work/t-gate/plan.md; echo 'export const y = 2;' >> work/t-gate/app/src/x.ts
+check "plan changed since approval: plan save commits" "hs save -m 'plan(t-gate): child table fix detail'"
+refute "without the code" "git show --name-only --format= HEAD | grep -q 'work/t-gate/app/'"
+check "code still waiting" "git status --porcelain | grep -q 'work/t-gate/app/src/x.ts'"
+refute "and a non-plan save is refused" "hs save -m 'feat(t-gate): more'"
+prompt 'approved' >/dev/null
+check "re-approved: the code commits" "hs save -m 'feat(t-gate): more' && [ -z \"\$(git status --porcelain)\" ]"
 
 section "Stop hook: plan link"
 git checkout -q main; hs start feat t-stop "Stop test" >/dev/null

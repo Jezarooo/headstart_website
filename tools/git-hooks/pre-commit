@@ -20,13 +20,14 @@ if [ "$branch" = main ] && [ "${HS_ALLOW_MAIN:-}" != 1 ]; then
   err "Direct commits to main are blocked. Open a task: tools/hs start feat <slug> \"Title\""
 fi
 
-# 3. Code changes need an approved plan on a task branch.
-code=$(printf '%s\n' "$staged" | awk -F'\t' '{print $2}' | grep -E "$HS_CODE_RE" || true)
+# 3. Code changes (live code, workflow tools, code under work/<slug>/) need an approved plan on a task branch.
+code=$(printf '%s\n' "$staged" | awk -F'\t' '{print $2}' | grep -E "$HS_GATED_RE" || true)
 if [ -n "$code" ] && [ "$branch" != main ]; then
   if ! echo "$branch" | grep -Eq "$HS_BRANCH_RE"; then
     err "Code changes must be committed on a feat/<slug> or fix/<slug> branch (on: $branch)."
   elif ! hs_approved; then
-    err "Plan for $branch is not approved (or work/$(hs_slug)/plan.md changed since approval). Code commits stay blocked until the user approves it."
+    err "Plan for $branch is not approved (or work/$(hs_slug)/plan.md changed since approval). Code commits stay blocked until the user approves it. Code in this commit:
+$(echo "$code" | sed 's/^/    /')"
   fi
 fi
 
