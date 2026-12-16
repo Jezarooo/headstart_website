@@ -309,6 +309,19 @@ This round replaces the 14 Dec version, which used a published CSV. Jeremy now h
      - Highlighted note, led by a large **IMPORTANT** chip (gold on navy, with a warning icon, like the browser's other chips but bigger): "**Nothing here is booked or reserved.** All ECA bookings must be made through the Engage Parent Portal, where places are first come, first served." (Added 16 Dec at Jeremy's request.)
    - The browser's own "Nothing here is booked" line under the steps stays, as a reminder further down.
 
+### G. Added 16 Dec 2026 (Jeremy's second UAT pass)
+1. **Intro photo:** a child enjoying crafts or robotics, from the ECA galleries in past Weekly updates, shown at **16:9**. Chosen: two pupils holding up their finished craft pieces, Chaofah ECA half-term mini camp (`HeadStart-Phuket_Chaofah-Campus_ECAs_Half-Term-Mini-Camp_0003.webp`, media 990185 on the local copy; the ID on live is looked up at deploy). The Robotics and Coding gallery shots only show the backs of heads at screens, and the camp promos are posters with text.
+2. **Intro heading matches the site:** drop the small gold label ("A planning tool, not a booking system"); the heading uses the site's standard bordered heading (navy Montserrat 700, about 1.7rem, 6px gold bar on the left, padding 10px 0 10px 15px, as `.hs-heading-bordered` in `core.css`). The words line up with the top of the photo instead of being centred.
+3. **IMPORTANT card:** a straight left edge for the gold bar (no rounding on the left corners; right corners stay rounded).
+4. **Wish list runs off the bottom of the screen (bug):** the wish list column sticks while the list scrolls, so when it is taller than the window its bottom (totals, "Open your wish list") can't be reached. Fix in `v5.css`: the column is never taller than the window below its sticky top, and scrolls inside itself when it needs to.
+5. **Child table headings overflow (bug):** on screens narrower than about 1900px, "School assigned ECA" and "HeadStart Academy" are wider than their 130px columns, so they overlap each other and run into the "How it works" panel. Fix: the headings wrap onto two lines within their columns. Also on narrow screens (under 1100px) the two tick boxes were given the same grid cell and the same "School-assigned place:" label; each now gets its own place and its own label ("School assigned ECA", "HeadStart Academy").
+
+G checks:
+- [ ] Intro: heading with the gold bar like the rest of the site, no small label above; words aligned to the top of the 16:9 craft photo.
+- [ ] The IMPORTANT card's gold bar has a straight left edge.
+- [ ] On a laptop screen, pick a few activities so the wish list is long: you can scroll it to its bottom and reach "Open your wish list".
+- [ ] Add a second child on your Mac screen: the column headings stay inside their columns; on a phone both tick boxes show with their own labels.
+
 ### Follow-ups (not this round)
 - **Private lessons:** leave out for now; Jeremy confirms later whether to show one card on how to book them.
 - Term 1 totals show `#VALUE!` on some outside-provider rows (Beyond Books, Graphic Design and others). Not shown: the browser uses Terms 2 & 3.
