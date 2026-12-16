@@ -1,79 +1,77 @@
 # Plan: hs packages plugins built under work/
 
 - Task: `fix/hs-plugin-handover` · opened 2026-12-16
-- Live baseline (Gate 1): `Site-Scripts/live-site-backups-2026-11-23` (not used: this task changes only the workflow tools, nothing on live)
-- Roadmap: none. This is a workflow fix found on 16 Dec while closing `eca-planner`; it unblocks that task and the follow-on `eca-tokens` task.
+- Live baseline (Gate 1): `Site-Scripts/live-site-backups-2026-11-23` (it holds no plugins; the plugin baseline is Nick's live 0.3.1, see below)
+- Roadmap: none. This is a workflow fix found on 16 Dec while closing `eca-planner`. It is needed before the `eca-tokens` task (the plugin reads V2's tokens).
 
 > Approval locks this file. Any edit after approval blocks code commits until the user approves again.
 
 ## In plain English
-`tools/hs` only treats files in `Site-Scripts/` and our mu-plugins as code that goes live. The ECA Catalog Browser is a whole WordPress plugin kept in `work/eca-planner/plugin/`, so `hs` can't see it. Its handover pack had to be built by hand, and the task can't be finished. After this fix, `hs` checks, lints and packages plugins kept under `work/<task>/plugin/` the same way it handles snippets. Nothing on the website changes. The risk is limited to the workflow commands, and the automated tests cover them.
+Our own WordPress plugins become a normal part of this repo, kept the same way as snippets. The first one is the ECA Catalog Browser. It gets a permanent home at `Site-Scripts/plugins/headstart-eca-planner/`, a working copy that mirrors `wp-content/plugins/headstart-eca-planner/` on live. It starts from the version Nick put live (0.3.1). `tools/hs` then lints it, checks it against live, and hands changed files to Nick file by file like any snippet, with no zip. Nothing on the website changes. The risk is limited to the workflow commands, and tests cover them.
 
 ## Problem / goal
-- `HS_CODE_RE` (tools/lib.sh) lists only `Site-Scripts/(php|js|css)/` and `app/public/wp-content/mu-plugins/`.
-- So on `feat/eca-planner`, `tools/hs handover` says "No code changes" and `tools/hs finish` stops with "Handover not built".
-- The plugin's PHP is also never linted by the pre-commit hook.
-- Goal: a plugin in `work/<slug>/plugin/<name>/` counts as live code. Handover ships it as one installable zip with the right steps for Nick. The hand-built ECA pack can then be recorded properly and the task finished.
+- `tools/hs` only knows about snippets, JS, CSS and our mu-plugins. The ECA plugin sits in the task folder `work/eca-planner/plugin/`, so `hs` can't lint it, see drift or package it. Its 0.3.0 pack was built by hand, and the task can't be finished.
+- Nick has since put it live as **0.3.1**: his review fixes in firedev/headstart-wp commits deeda1a, 2de1aa8 and 5ee4f23, plus d3d8a5c for the Apps Script. Our copy is behind live.
+- Goal: plugins live in one fixed place, start from what's live, and go through the same gates as everything else.
+
+## Before this task (on `feat/eca-planner`, with Jeremy's OK)
+Close the ECA task as already live:
+1. `tools/hs handover --local-only "Nick shipped our 0.3.0 pack as 0.3.1 (firedev/headstart-wp deeda1a, 2de1aa8, 5ee4f23); nothing more ships from this branch"`
+2. `tools/hs finish`
+3. `tools/hs deployed eca-planner --note "live as 0.3.1 by Nick, 16 Dec 2026"`
+
+Then `tools/hs sync` brings `main`, with `work/eca-planner/`, onto this branch.
 
 ## Proposed changes
+**New home: `Site-Scripts/plugins/headstart-eca-planner/`**
+- Copied from Nick's live 0.3.1 folder (the hub's read-only clone of firedev/headstart-wp), without the macOS `._*` files.
+- Nick also changed `apps-script/EcaFeed.gs`. That goes to `work/eca-planner/apps-script/EcaFeed.gs` so our copy matches what runs in the sheet.
+- `work/eca-planner/plugin/` is moved to `_archive/` and the user is told. From now on there is one copy only.
+- The React source stays in `work/eca-planner/app/` for now. Moving it, and pointing its build at the new home, is done in the `eca-tokens` task, which rebuilds the plugin anyway. That task also has to put Nick's bundled-list filter (2de1aa8) into our data script; otherwise the next build undoes it.
+
 **tools/lib.sh**
-- Add `HS_PLUGIN_RE='^work/[^/]+/plugin/[^/]+/'` and add that path to `HS_CODE_RE`. Everything that uses `HS_CODE_RE` then sees plugins:
-  - `hs lint`, which runs `php -l` on the plugin's PHP and `node --check` on its JS
-  - the pre-commit lint
-  - `hs status` "Changed code on this task"
-  - the edit guard, which already gates `work/` code through `HS_GATED_RE`
-- `hs_live_location`: a plugin file says `wp-content/plugins/<name>/ (whole plugin: upload the zip)`.
-- New helper `hs_plugin_version <dir>`: reads `Version:` from the plugin's main PHP header.
+- `HS_CODE_RE` adds `Site-Scripts/plugins/`. That gives lint, the pre-commit lint, `hs status`, the edit guard and the handover all at once.
+- `hs_live_location`: `Site-Scripts/plugins/<rel>` → `wp-content/plugins/<rel>`.
+- `hs_backup_read`: a plugin file is looked up by its full path in the backup (`<backup>/plugins/<rel>`), never by file name alone. Every plugin has an `index.php`, so name-only lookups would mix them up.
 
-**tools/hs, handover**
-- Plugin files are grouped by plugin folder. Each changed plugin ships as **one** file, `files/plugins/<name>-<version>.zip`, holding the whole folder, because WordPress installs a plugin as a unit.
-  - If `work/<slug>/dist/<name>-<version>.zip` exists and holds exactly the folder's files, byte for byte, that zip is used. Its sha256 then matches what was tested.
-  - Otherwise a fresh zip is built from the folder. `.DS_Store` is left out.
-- DEV-NOTES table row: `files/plugins/<name>-<version>.zip | new/modified | Plugins → Add New → Upload → Replace current with uploaded | download the live plugin folder first`.
-- `rollback/README.txt` is written for plugins. Our live backups don't hold plugins, so the safe rollback is the folder downloaded from live before replacing.
-- `handover_safety` skips plugin files. There is no live backup to compare them against, and the old-backup warning is about snippets, not plugins.
-- New optional folder `work/<slug>/handover-extra/`: its files are copied into `files/` on every build. It's for reference files Nick needs, like the Apps Script source in the ECA pack. Today a rebuild deletes anything added to `files/` by hand.
-- Finding the package folder: with no `HANDOVER` or `HANDOVER.pending` record, `hs` reuses the newest `Site-Scripts/handover/<slug>-*` folder that has a DEV-NOTES.md, instead of opening an empty one with today's date. That's how the hand-written ECA notes get picked up.
-- The "uncommitted code" message also lists `work/` files.
+**tools/hs**
+- `drift`: plugin files in a backup are compared path by path with `Site-Scripts/plugins/` (DIFFERS / LIVE ONLY / LOCAL ONLY). They're no longer listed as loose LIVE ONLY snippets.
+- `snapshot`: removes `._*` files as well as `.DS_Store`.
+- `handover`: changed plugin files are listed one by one in DEV-NOTES, with their `wp-content/plugins/…` path. Rollback copies come from the backup when it has them; otherwise the existing note says "check live before replacing". `handover_subpath` already turns `Site-Scripts/plugins/x` into `plugins/x`.
+- The "uncommitted code" message includes `Site-Scripts/plugins/`.
 
-**tools/tests/hs-tests.sh**
-- New section "Plugin handover": a test plugin under `work/t-plug/plugin/t-plug/` (see Automated tests below).
+**.gitignore**: ignore `._*`.
 
 **CLAUDE.md**
-- Gate 6 gets one line: plugins kept in `work/<slug>/plugin/<name>/` ship as one zip, extra reference files go in `work/<slug>/handover-extra/`, and their rollback is the live folder downloaded first.
+- The table gets a `Site-Scripts/plugins/` row.
+- Gate 1: when a task touches one of our plugins, the export also includes `wp-content/plugins/<name>/` copied into `Latest-Drop/plugins/<name>/`, from Nick's repo or by SFTP.
 
-**After this task is finished (not part of it):** on `feat/eca-planner`:
-1. `tools/hs sync` to bring the fix across.
-2. Move `EcaFeed.gs.txt` into `work/eca-planner/handover-extra/`.
-3. `tools/hs handover`, which reuses the existing DEV-NOTES and the tested 0.3.0 zip.
-4. `tools/hs finish`.
+**tools/tests/hs-tests.sh**: a new section, "Plugins".
 
 ## Risks & rollback
-- Nothing on the live or local website changes; only the workflow commands.
-- Risk: lint now runs on plugin files. A plugin with a PHP error can't be committed. That's intended.
-- Risk: the bundled `assets/eca-planner.js` (about 400 KB) goes through `node --check`. It passes today, and the check takes under a second.
-- Risk: other tasks' `work/` files are untouched. Only `work/*/plugin/*/` paths are new code.
-- Rollback: revert this task's merge commit on `main` (`git revert -m 1 <merge>`). The old behaviour comes back.
+- No website change.
+- Plugin PHP and JS are now linted on commit. A broken plugin can't be committed, which is intended. The built `assets/eca-planner.js` (about 400 KB) passes `node --check` in under a second.
+- Until a Gate 1 export includes the plugin folder, `drift` can't compare the plugin with live and the handover can't add a rollback copy. The handover says so in DEV-NOTES.
+- Rollback: revert the merge on `main`. The old copy is kept in `_archive/`.
 
 ## Testing strategy
 ### Automated (Gate 4)
-- `tools/hs lint` on the changed files: `bash -n` on tools/hs and tools/lib.sh, and shellcheck-clean where the old code was.
+- `bash -n tools/hs tools/lib.sh`; `tools/hs lint` on the plugin; `php -l` passes on all its PHP.
 - `tools/tests/hs-tests.sh`: all existing tests still pass, plus these new ones:
-  - a PHP error in a test plugin is caught by `hs lint` and by the pre-commit hook
-  - `hs status` lists the plugin files as changed code
-  - handover packages `files/plugins/t-plug-1.2.3.zip` with every plugin file, and no loose plugin files
-  - a matching `work/<slug>/dist/t-plug-1.2.3.zip` is reused byte for byte; a stale one is not
-  - DEV-NOTES names the upload step, and `rollback/README.txt` exists
-  - an old live backup doesn't block a plugin-only handover
-  - `handover-extra/` files land in `files/`
-  - an existing hand-written package folder is reused, and its DEV-NOTES kept
-- Dry run on a throwaway clone of `feat/eca-planner` with the fix merged in. `hs handover` builds the pack, the plugin zip's sha256 still starts `11b29715dd1c894c`, and `hs finish` works.
-- No URLs to check: no website change.
+  - a PHP error in `Site-Scripts/plugins/t-plug/` is blocked by `hs lint` and by the pre-commit hook
+  - `hs status` lists changed plugin files
+  - the handover packages `files/plugins/t-plug/t-plug.php` with `wp-content/plugins/t-plug/t-plug.php` as its live location
+  - a backup with `plugins/t-plug/` gives the rollback copy by full path
+  - a same-named `index.php` from another plugin is never picked up
+  - `drift` reports a changed plugin file as DIFFERS, not LIVE ONLY
+  - `snapshot` drops `._*` files
+- Check: `Site-Scripts/plugins/headstart-eca-planner/` matches Nick's 0.3.1 folder file for file (sha256, `._*` left out).
 
 ### UAT checklist for the user (Gate 5)
-- [ ] Read the test run summary I post: all tests pass, with the new "Plugin handover" section.
-- [ ] Read the dry-run result: the ECA pack rebuilt by `hs` holds the same 0.3.0 zip (same sha256 start) and the Apps Script reference file.
-- None in the browser: no website change.
+- [ ] The plugin folder is at `Site-Scripts/plugins/headstart-eca-planner/` and says Version 0.3.1.
+- [ ] The test summary I post shows all tests passing, with the new "Plugins" section.
+- [ ] `tools/hs status` on a test change to the plugin lists it as changed code.
+- No browser check: no website change.
 
 ## Deployment notes for the dev (Gate 7)
-None. This is a local workflow change; nothing ships to live. Handover is `tools/hs handover --local-only "workflow tools only"`.
+None. This is a local workflow change plus copying in what's already live; nothing ships. Handover is `tools/hs handover --local-only "workflow tools; plugin copied from live 0.3.1"`.
