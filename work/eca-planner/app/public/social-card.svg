@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#fbf8f1"/>
+  <rect x="50" y="50" width="1100" height="530" rx="28" fill="#e6f1f5"/>
+  <circle cx="1035" cy="500" r="185" fill="none" stroke="#083f61" stroke-opacity=".07" stroke-width="68"/>
+  <rect x="115" y="118" width="86" height="86" rx="14" fill="#083f61"/>
+  <path d="M139 140h43v12h-29v12h24v12h-24v10h-14v-46z" fill="#f4b61a"/>
+  <text x="115" y="309" fill="#083f61" font-family="Georgia, serif" font-size="86" font-weight="700">ECA Picker</text>
+  <text x="119" y="376" fill="#3d6072" font-family="Arial, sans-serif" font-size="32">Term 1 · 2026–2027</text>
+  <rect x="115" y="438" width="420" height="5" fill="#f4b61a"/>
+  <text x="115" y="496" fill="#083f61" font-family="Arial, sans-serif" font-size="26" font-weight="600">A private, unofficial family planner</text>
+</svg>

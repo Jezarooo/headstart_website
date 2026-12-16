@@ -1,0 +1,13 @@
+{
+  "name": "HeadStart ECA Picker",
+  "short_name": "ECA Picker",
+  "description": "Unofficial private family planner for HeadStart ECA choices.",
+  "start_url": "/eca-picker/",
+  "scope": "/eca-picker/",
+  "display": "standalone",
+  "background_color": "#FBF8F1",
+  "theme_color": "#083F61",
+  "icons": [
+    { "src": "/eca-picker/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
