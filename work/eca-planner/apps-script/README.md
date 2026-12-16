@@ -14,7 +14,12 @@ the last good copy.
 | | Sheet | Runs as | Web app address |
 |---|---|---|---|
 | Test (now) | "ECA Proposal HOF (website test copy, 15 Dec) - DELETE AFTER TESTING", Jeremy's personal Drive | jez.linay (personal) | see below |
-| Launch | the master "🌿 ECA Proposal HOF" | communications.north@headstartphuket.com | not yet |
+| Live | the master "🌿 ECA Proposal HOF" (project "Sync", file `EcaFeed.gs`) | communications.north@headstartphuket.com | see below |
+
+Live web app address (deployed 16 Dec 2026, version 1, "ECA website feed v1 (live sheet, 16 Dec 2026)", access Anyone):
+`https://script.google.com/macros/s/AKfycbxV_KSJ3sL64ym4Lwz5AuwNsL14GWQZLcAvgjvqimG1A0K5NJWI-avckiTS63CWPjMTqQ/exec`
+
+On 16 Dec it returned 473 Chaofah and 388 Cherngtalay rows, the same as the test copy, to a request with no Google sign-in. headstart.local reads this address. The school's Google admin allows "Anyone" web apps.
 
 Test web app address (deployed 15 Dec 2026, "ECA website feed v1 (test copy, 15 Dec)"):
 `https://script.google.com/macros/s/AKfycbxtDNTjvuNracqubUQPTIz8Wz2EKcONiGvRY3VlRi8NIQBcbfXoc6GxF2cs2XHdJGr_/exec`
