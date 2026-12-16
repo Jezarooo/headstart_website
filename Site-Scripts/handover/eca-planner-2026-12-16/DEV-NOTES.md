@@ -34,8 +34,7 @@ sha256 of the plugin zip starts `11b29715dd1c894c`.
 6. Purge WP Super Cache and Cloudflare APO for the page.
 
 ## Watch out for
-- **The REST route is public even though the demo page is behind Cloudflare Access.** Once the address is saved, anyone who knows `/wp-json/hs/v1/eca-sheets` can read the activity list and fees (the same data parents will see). If that should wait for launch, add the route to the Access rule or leave the address empty: the browser then shows its bundled list.
-- **Pages using the shortcode are noindex,nofollow by default** (right for the demo). At launch, add `add_filter( 'hs_eca_planner_noindex', '__return_false' );` in Code Snippets.
+- **Pages using the shortcode are noindex, nofollow.** That stays; no change needed.
 - **Caching:** the REST reply sends `Cache-Control: public, max-age=300`. If Cloudflare is set to cache `/wp-json/`, the list can lag by 5 more minutes; nothing else depends on it.
 - **WP-Cron:** the refresh runs on the next request that reaches PHP after the copy is 10 minutes old. With full-page caching on a quiet day the list can lag longer; "Fetch now" forces it. If `DISABLE_WP_CRON` is set, the server's real cron picks it up.
 - Only a `https://script.google.com/macros/s/…/exec` address is accepted in the settings box, and the fetch is capped at 5 MB and 60 seconds.
