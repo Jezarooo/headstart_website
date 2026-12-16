@@ -2,6 +2,9 @@
 # Must stay compatible with macOS bash 3.2 (no assoc arrays, mapfile, ${x,,}, etc).
 
 HS_CODE_RE='^(Site-Scripts/(php|js|css)/|app/public/wp-content/mu-plugins/)'
+# Held back until the plan is approved: live code (above), workflow tools, and code a task
+# builds under work/<slug>/ (an app, a plugin, scripts). Plans, notes and images are not.
+HS_GATED_RE='^(Site-Scripts/(php|js|css)/|app/public/wp-content/mu-plugins/|tools/|work/[^/]+/.+\.(php|js|mjs|cjs|jsx|ts|tsx|css|scss|html?|py|sh|json)$)'
 HS_BACKUP_RE='^Site-Scripts/live-site-backups-'
 HS_PROTECTED_RE='^(work/[^/]+/(APPROVAL|UAT)|DEPLOY-LOG\.md)$'
 HS_BRANCH_RE='^(feat|fix)/[a-z0-9][a-z0-9-]*$'
