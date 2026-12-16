@@ -22,7 +22,7 @@
     "mockup:v5": "HS_ENTRY=src/main-v5.tsx HS_BASE=/hs-mockups/eca-planner-v5/ HS_OUT=../../../app/public/hs-mockups/eca-planner-v5 vite build",
     "data:public": "python3 -I ../scripts/public_snapshot.py src/data/hof.generated.json src/data/public.generated.json",
     "sheet:check": "vite-node scripts/sheet-check.ts",
-    "build:plugin": "HS_ENTRY=src/main-plugin.tsx HS_BASE=./ HS_NO_PUBLIC=1 HS_OUT=../plugin/headstart-eca-planner/assets vite build && printf '<?php\\n// Silence is golden.\\n' > ../plugin/headstart-eca-planner/assets/index.php"
+    "build:plugin": "HS_ENTRY=src/main-plugin.tsx HS_BASE=./ HS_NO_PUBLIC=1 HS_OUT=../../../Site-Scripts/plugins/headstart-eca-planner/assets vite build && printf '<?php\\n// Silence is golden.\\n' > ../../../Site-Scripts/plugins/headstart-eca-planner/assets/index.php"
   },
   "dependencies": {
     "@fontsource/source-sans-3": "^5.2.6",
