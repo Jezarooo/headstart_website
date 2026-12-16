@@ -5,13 +5,19 @@
 	display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start;
 	margin: 0 0 36px; color: #4a5568; font-family: "Open Sans", sans-serif; font-size: 16px; line-height: 1.6;
 }
-.hs-eca-intro.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
-/* The site's standard bordered heading (.hs-heading-bordered in core.css). */
+.hs-eca-intro.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: stretch; }
+/* Side by side, the Important card sits at the foot of the text column, level with the photo's bottom edge. */
+.hs-eca-intro.has-image .hs-eca-intro__text { display: flex; flex-direction: column; }
+.hs-eca-intro.has-image .hs-eca-intro__important { margin-top: auto; }
+.hs-eca-intro.has-image .hs-eca-intro__media { align-self: start; }
+/* The site's standard bordered heading, as the Divi text modules on headstart.local render it:
+   1.6rem Montserrat 700, line-height 1, padding 10px 0 10px 10px, 16px to the text below.
+   The margins need !important: the site's Custom CSS sets h1-h6 margins to 0 !important. */
 .hs-eca-intro .hs-eca-intro__title {
-	margin: 0 0 16px; padding: 10px 0 10px 15px; border-left: 6px solid #f0b323; color: #003057;
-	font-family: "Montserrat", sans-serif; font-size: 1.7rem; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none;
+	margin: 0 0 16px !important; padding: 10px 0 10px 10px; border-left: 6px solid #f0b323; color: #003057;
+	font-family: "Montserrat", sans-serif; font-size: 1.6rem; font-weight: 700; line-height: 1; letter-spacing: 0; text-transform: none;
 }
-.hs-eca-intro .hs-eca-intro__lead { margin: 0 0 22px; padding: 0; font-size: 17px; }
+.hs-eca-intro .hs-eca-intro__lead { margin: 0 0 22px; padding: 0; font-size: 16px; }
 .hs-eca-intro .hs-eca-intro__important {
 	margin: 0; padding: 22px 24px 20px; border-left: 6px solid #f0b323; border-radius: 0 14px 14px 0;
 	background: #003057; color: #fff; box-shadow: 0 10px 24px rgba(0, 48, 87, .18);
@@ -31,4 +37,5 @@
 }
 @media (max-width: 860px) {
 	.hs-eca-intro.has-image { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+	.hs-eca-intro.has-image .hs-eca-intro__important { margin-top: 0; }
 }
