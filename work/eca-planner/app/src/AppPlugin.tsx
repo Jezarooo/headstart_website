@@ -106,8 +106,7 @@ function StepHeading({ n, id, title, hint }: { n: number; id?: string; title: st
   );
 }
 
-// Draft wording (11 Dec 2026), pending Jeremy's OK. Was: 'Some pupils are offered a place on a school-assigned programme: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational support) or EAL (English as an Additional Language). The school contacts families directly about these places. Only tick this if your child has been offered one.'
-// Draft wording (15 Dec 2026), pending Jeremy's OK.
+// Wording approved by Jeremy (16 Dec 2026).
 const ACADEMY_HELP = 'HeadStart Academies (football, basketball, swimming and others) are for pupils enrolled in an Academy. Tick this only if your child is enrolled, and the Academy sessions for their year group will appear in the list.';
 const ASSIGNED_HELP = 'Some ECAs are only open to pupils the school invites: Boosters (extra academic support), VAPP (Very Able Pupil Programmes), AEN (additional educational needs support) and EAL (English as an Additional Language). The school contacts families directly about these. Tick this only if your child has been offered a place, and those ECAs will appear in the list.';
 

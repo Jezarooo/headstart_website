@@ -121,6 +121,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Card */
 .v2-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; transition: border-color .2s ease, box-shadow .2s ease; }
+/* Each card keeps its badges and tooltips in its own stack, so the sticky day bar (z-index 5) always
+   covers them when the list scrolls. The card you're pointing at or tabbing through sits above its
+   neighbours, so its tooltip isn't hidden by the next card. */
+.v2-card { position: relative; z-index: 0; }
+.v2-card:hover, .v2-card:focus-within { z-index: 1; }
 .v2-card:hover { border-color: #cbd5e1; box-shadow: 0 6px 18px rgba(0, 48, 87, .08); }
 .v2-card.is-selected { border: 2px solid var(--gold); padding: 15px 17px; background: #fffdf6; }
 .v2-card.is-clash { background: #fbfbfc; }
@@ -340,7 +345,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .v2-day { margin-bottom: 36px; scroll-margin-top: 130px; }
 .v2-day:last-child { margin-bottom: 0; }
 .v3-day-heading {
-  position: sticky; top: 96px; z-index: 2; display: flex; align-items: center; gap: 12px;
+  position: sticky; top: 96px; z-index: 5; display: flex; align-items: center; gap: 12px;
   margin: 0 0 18px; padding: 14px 20px; border-radius: 10px; background: var(--navy); box-shadow: 0 6px 16px rgba(0, 48, 87, .12);
 }
 .v3-day-name { margin: 0; padding: 0; font-family: var(--head); font-size: 1.15rem; font-weight: 700; line-height: 1.2; color: #fff; }

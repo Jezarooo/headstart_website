@@ -14,6 +14,7 @@ All bookings are made in the Engage Parent Portal. The term shown is set in the 
 == Use ==
 1. Upload and activate the plugin.
 2. On a page (Divi: full-width row, Code module) add:  [hs_eca_planner]
+   Optional: intro_image="<media ID or URL>" sets the intro photo; intro="0" hides the intro.
    Optional: [hs_eca_planner notice="1"] shows the ECA lead's note above the browser (off by default).
    Connect the sheet: Settings → ECA Catalog Browser → paste the Apps Script web app address
    (see apps-script/README.md in the HeadStart repo). Leave it empty to use the bundled list.
@@ -51,6 +52,9 @@ used and adapted with their permission.
 = 0.3.0 (15 Dec 2026) =
 - Reads the ECA sheet live through a Google Apps Script web app; Settings → ECA Catalog Browser page with Fetch now.
 - Notice bar off by default (notice="1" brings it back).
+- Intro above the browser, words left and photo right, with a large IMPORTANT note that nothing is booked here.
+  [hs_eca_planner intro_image="<media ID or URL>"] sets the photo; intro="0" hides the intro.
+- The sticky day bar now stays on top of the red "Clashes with" badges.
 - "Enrolled in a HeadStart Academy" tick box per child: Academy sessions show only when ticked.
 - One activity per Unique Code (Primary and Secondary rows merged, with all their years).
 - Times written 16;30 or 15.30 are read; private lessons and academy package rows already listed day by day are left out.

@@ -38,11 +38,14 @@ function hs_eca_planner_register_assets() {
 	$ver_css = file_exists( HS_ECA_PLANNER_DIR . $css ) ? (string) filemtime( HS_ECA_PLANNER_DIR . $css ) : HS_ECA_PLANNER_VERSION;
 
 	wp_register_style( 'hs-eca-planner', HS_ECA_PLANNER_URL . $css, array(), $ver_css );
+	$intro = 'intro/eca-intro.css';
+	wp_register_style( 'hs-eca-planner-intro', HS_ECA_PLANNER_URL . $intro, array(), file_exists( HS_ECA_PLANNER_DIR . $intro ) ? (string) filemtime( HS_ECA_PLANNER_DIR . $intro ) : HS_ECA_PLANNER_VERSION );
 	wp_register_script( 'hs-eca-planner', HS_ECA_PLANNER_URL . $js, array(), $ver_js, true );
 
 	// Load the stylesheet in <head> on pages that use the shortcode, so there's no flash of unstyled content.
 	if ( hs_eca_planner_page_uses_shortcode() ) {
 		wp_enqueue_style( 'hs-eca-planner' );
+		wp_enqueue_style( 'hs-eca-planner-intro' );
 	}
 }
 
@@ -97,12 +100,22 @@ function hs_eca_planner_shortcode( $atts ) {
 		$rendered = true;
 	}
 
-	$atts = shortcode_atts( array( 'notice' => '0' ), $atts, 'hs_eca_planner' );
+	$atts = shortcode_atts(
+		array(
+			'notice'          => '0',
+			'intro'           => '1',
+			'intro_image'     => '',
+			'intro_image_alt' => '',
+		),
+		$atts,
+		'hs_eca_planner'
+	);
 
 	if ( ! wp_script_is( 'hs-eca-planner', 'registered' ) ) {
 		hs_eca_planner_register_assets();
 	}
 	wp_enqueue_style( 'hs-eca-planner' );
+	wp_enqueue_style( 'hs-eca-planner-intro' );
 	wp_enqueue_script( 'hs-eca-planner' );
 
 	$portal = 'https://headstartphuket.com/en/parent-portal';
@@ -111,6 +124,9 @@ function hs_eca_planner_shortcode( $atts ) {
 		$html .= '<p class="hs-eca-planner-notice" style="margin:0 0 12px;padding:10px 14px;border-radius:10px;background:#fdf3da;color:#003057;font-size:14px;">'
 			. esc_html__( 'This activity browser is designed to help you explore and organise your child’s ECA options. Please remember that all ECA bookings must be made through your Engage Parent Portal.', 'hs-eca-planner' )
 			. '</p>';
+	}
+	if ( '0' !== (string) $atts['intro'] ) {
+		$html .= hs_eca_planner_intro( (string) $atts['intro_image'], (string) $atts['intro_image_alt'] );
 	}
 	$feed = hs_eca_planner_feed_url() ? ' data-feed="' . esc_url( rest_url( 'hs/v1/eca-sheets' ) ) . '"' : '';
 	$html .= '<div id="hs-eca-planner"' . $feed . '>'
@@ -121,6 +137,46 @@ function hs_eca_planner_shortcode( $atts ) {
 	return $html;
 }
 add_shortcode( 'hs_eca_planner', 'hs_eca_planner_shortcode' );
+
+/**
+ * The 50/50 intro above the browser: what the browser is for, and a large IMPORTANT note that
+ * nothing here is booked. Wording approved by Jeremy (16 Dec 2026). Photo on the right, set with
+ * intro_image="<media ID or URL>"; without one, the words take the full width.
+ *
+ * @param string $image Media library ID or image URL (optional).
+ * @param string $alt   Alt text for an image given by URL (a media ID uses its own alt text).
+ * @return string
+ */
+function hs_eca_planner_intro( $image, $alt ) {
+	$img = '';
+	if ( ctype_digit( $image ) ) {
+		$img = wp_get_attachment_image(
+			(int) $image,
+			'large',
+			false,
+			array(
+				'sizes'   => '(max-width: 860px) 100vw, 50vw',
+				'loading' => 'eager',
+			)
+		);
+	} elseif ( '' !== $image && wp_http_validate_url( $image ) ) {
+		$img = '<img src="' . esc_url( $image ) . '" alt="' . esc_attr( $alt ) . '" loading="eager" decoding="async">';
+	}
+	$icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>';
+
+	return '<section class="hs-eca-intro' . ( $img ? ' has-image' : '' ) . '" aria-labelledby="hs-eca-intro-title">'
+		. '<div class="hs-eca-intro__text">'
+		. '<p class="hs-eca-intro__eyebrow">' . esc_html__( 'A planning tool, not a booking system', 'hs-eca-planner' ) . '</p>'
+		. '<h2 id="hs-eca-intro-title" class="hs-eca-intro__title">' . esc_html__( 'Plan your child’s ECAs', 'hs-eca-planner' ) . '</h2>'
+		. '<p class="hs-eca-intro__lead">' . esc_html__( 'Use this ECA Catalog Browser to see the activities your child can join, try out different combinations across the week, spot clashes and estimate the cost for the term.', 'hs-eca-planner' ) . '</p>'
+		. '<div class="hs-eca-intro__important" role="note">'
+		. '<span class="hs-eca-intro__chip">' . $icon . esc_html__( 'Important', 'hs-eca-planner' ) . '</span>'
+		. '<p><strong>' . esc_html__( 'Nothing here is booked or reserved.', 'hs-eca-planner' ) . '</strong> '
+		. esc_html__( 'All ECA bookings must be made through the Engage Parent Portal, where places are first come, first served.', 'hs-eca-planner' ) . '</p>'
+		. '</div></div>'
+		. ( $img ? '<figure class="hs-eca-intro__media">' . $img . '</figure>' : '' )
+		. '</section>';
+}
 
 /**
  * Keep the demo page out of search results (snapshot data). Turn off with:

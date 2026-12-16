@@ -1,0 +1,38 @@
+/* HeadStart ECA Catalog Browser: the 50/50 intro above the browser (words left, photo right).
+   Kept outside assets/, which the app build empties. Every rule is scoped to .hs-eca-intro and sets
+   its own fonts, sizes and margins, so the theme's heading and paragraph styles don't leak in. */
+.hs-eca-intro {
+	display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: center;
+	margin: 0 0 36px; color: #4a5568; font-family: "Open Sans", sans-serif; font-size: 16px; line-height: 1.6;
+}
+.hs-eca-intro.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+.hs-eca-intro .hs-eca-intro__eyebrow {
+	margin: 0 0 8px; padding: 0; color: #b07d0b; font-family: "Montserrat", sans-serif;
+	font-size: 13px; font-weight: 800; letter-spacing: .1em; line-height: 1.4; text-transform: uppercase;
+}
+.hs-eca-intro .hs-eca-intro__title {
+	margin: 0 0 14px; padding: 0; color: #003057; font-family: "Montserrat", sans-serif;
+	font-size: clamp(26px, 3vw, 36px); font-weight: 800; line-height: 1.2;
+}
+.hs-eca-intro .hs-eca-intro__lead { margin: 0 0 22px; padding: 0; font-size: 17px; }
+.hs-eca-intro .hs-eca-intro__important {
+	margin: 0; padding: 22px 24px 20px; border-left: 6px solid #f0b323; border-radius: 14px;
+	background: #003057; color: #fff; box-shadow: 0 10px 24px rgba(0, 48, 87, .18);
+}
+.hs-eca-intro .hs-eca-intro__chip {
+	display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 7px 16px 7px 13px;
+	border-radius: 50px; background: #f0b323; color: #003057; font-family: "Montserrat", sans-serif;
+	font-size: 16px; font-weight: 800; letter-spacing: .12em; line-height: 1; text-transform: uppercase;
+}
+.hs-eca-intro .hs-eca-intro__chip svg { flex: none; width: 20px; height: 20px; }
+.hs-eca-intro .hs-eca-intro__important p { margin: 0; padding: 0; color: #fff; font-size: 16px; line-height: 1.6; }
+.hs-eca-intro .hs-eca-intro__important strong { color: #fff; font-weight: 700; }
+.hs-eca-intro .hs-eca-intro__media { margin: 0; padding: 0; }
+.hs-eca-intro .hs-eca-intro__media img {
+	display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover;
+	border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 48, 87, .16);
+}
+@media (max-width: 860px) {
+	.hs-eca-intro.has-image { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+	.hs-eca-intro .hs-eca-intro__media img { aspect-ratio: 16 / 10; }
+}
