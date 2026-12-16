@@ -22,8 +22,8 @@ Also from Nick's 0.3.1: he changed the bundled backup list inside the built `ass
 **work/eca-planner/app/package.json**
 - `build:plugin` writes to `../../../Site-Scripts/plugins/headstart-eca-planner/assets`, the plugin's new home. The React source stays in `work/eca-planner/app/`. It's on `main` now, and moving 69 files would add risk for no gain.
 
-**work/eca-planner/scripts/feed_fixture.py**, which makes the bundled backup list
-- Drops internal rows with Nick's rules from `hs_eca_planner_is_internal_row()`:
+**work/eca-planner/app/src/data/feed-snapshot.json**, the bundled backup list, and a new script **work/eca-planner/scripts/filter_snapshot.py** that cleans it
+- The script drops internal rows with Nick's rules from `hs_eca_planner_is_internal_row()`:
   - `type` contains "duty"
   - `section` matches rainy day / staff dut / for parents / leadership / starts "eca monitoring"
   - `title` matches leadership / lead / meeting / monitoring
@@ -72,7 +72,7 @@ Also from Nick's 0.3.1: he changed the bundled backup list inside the built `ass
 ### Automated (Gate 4)
 - `tools/hs lint`: PHP and JS in the plugin.
 - `npm test` in `work/eca-planner/app`: the planner's tests pass. The 3 old `App.test.tsx` failures in the retired app are reported, not fixed.
-- `python3 scripts/feed_fixture.py` test: internal rows are dropped (one test row for each rule), and no `row` key remains.
+- `scripts/filter_snapshot.py` test: internal rows are dropped (one test row for each rule), and no `row` key remains in `feed-snapshot.json`.
 - `grep`: no hard-coded hex colours left in `v5.css` outside the token block and the print styles.
 - Page checks on `http://headstart.local`:
   - the planner page returns 200 and loads `eca-planner.css?ver=0.4.0`
