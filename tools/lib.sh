@@ -1,10 +1,11 @@
 # HeadStart workflow — shared rules. Sourced by tools/hs and tools/git-hooks/*.
 # Must stay compatible with macOS bash 3.2 (no assoc arrays, mapfile, ${x,,}, etc).
 
-HS_CODE_RE='^(Site-Scripts/(php|js|css)/|app/public/wp-content/mu-plugins/)'
+HS_CODE_RE='^(Site-Scripts/(php|js|css|plugins)/|app/public/wp-content/mu-plugins/)'
+HS_PLUGIN_RE='^Site-Scripts/plugins/'   # our own WordPress plugins: Site-Scripts/plugins/<name>/ = wp-content/plugins/<name>/
 # Held back until the plan is approved: live code (above), workflow tools, and code a task
 # builds under work/<slug>/ (an app, a plugin, scripts). Plans, notes and images are not.
-HS_GATED_RE='^(Site-Scripts/(php|js|css)/|app/public/wp-content/mu-plugins/|tools/|work/[^/]+/.+\.(php|js|mjs|cjs|jsx|ts|tsx|css|scss|html?|py|sh|json)$)'
+HS_GATED_RE='^(Site-Scripts/(php|js|css|plugins)/|app/public/wp-content/mu-plugins/|tools/|work/[^/]+/.+\.(php|js|mjs|cjs|jsx|ts|tsx|css|scss|html?|py|sh|json)$)'
 HS_BACKUP_RE='^Site-Scripts/live-site-backups-'
 HS_PROTECTED_RE='^(work/[^/]+/(APPROVAL|UAT)|DEPLOY-LOG\.md)$'
 HS_BRANCH_RE='^(feat|fix)/[a-z0-9][a-z0-9-]*$'
@@ -99,6 +100,7 @@ hs_live_location() { # repo path -> where it goes on live, for DEV-NOTES
     Site-Scripts/php/*) echo "Code Snippets: $(basename "$1" .code-snippets.php)" ;;
     Site-Scripts/css/*) echo "Global stylesheet ($(basename "$1"))" ;;
     app/public/wp-content/mu-plugins/*) echo "wp-content/mu-plugins/$(basename "$1")" ;;
+    Site-Scripts/plugins/*) echo "wp-content/plugins/${1#Site-Scripts/plugins/}" ;;
     *) echo "$1" ;;
   esac
 }
@@ -116,8 +118,11 @@ hs_backup_snippet_slugs() { # backup dir -> slug of every snippet in its JSON ex
 }
 hs_backup_read() { # backup dir, repo path -> print that file's live content; non-zero if the backup has none
   local b=$1 f=$2 base hit j slug
+  case "$f" in   # plugin files: by full path only (every plugin has an index.php)
+    Site-Scripts/plugins/*) [ -f "$b/${f#Site-Scripts/}" ] && { cat "$b/${f#Site-Scripts/}"; return 0; }; return 1 ;;
+  esac
   base=$(hs_live_name "$f")
-  hit=$(find "$b" -type f -name "$base" 2>/dev/null | head -1)
+  hit=$(find "$b" -path "$b/plugins" -prune -o -type f -name "$base" -print 2>/dev/null | head -1)
   if [ -n "$hit" ]; then cat "$hit"; return 0; fi
   case "$f" in
     *.code-snippets.php)

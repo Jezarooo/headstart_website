@@ -239,6 +239,62 @@ check "and says how old" "HS_STALE_DAYS=-1 hs handover 2>&1 | grep -q 'days old'
 check "a current backup passes" "hs handover"
 git add -A >/dev/null; hs save -m "chore(t-old): keep package" >/dev/null
 
+section "Plugins"
+git checkout -q main
+# A live backup holding our plugin (Gate 1 copies wp-content/plugins/<name>/ in as plugins/<name>/),
+# plus another plugin with its own index.php, to prove files are matched by path, not by name.
+pb="$newb-2359"; mkdir -p "$pb/plugins/t-plug" "$pb/plugins/other"
+cp "$newb/snippets.code-snippets.json" "$pb/"
+printf '<?php\n/**\n * Plugin Name: T Plug\n * Version: 1.2.2\n */\necho "live";\n' > "$pb/plugins/t-plug/t-plug.php"
+printf '<?php\n// Silence is golden.\n' > "$pb/plugins/t-plug/index.php"
+printf '<?php\n// other plugin\n' > "$pb/plugins/other/index.php"
+HS_ALLOW_MAIN=1 git add -A "$pb" && HS_ALLOW_MAIN=1 git commit -q -m "snapshot: backup with plugins"
+P=Site-Scripts/plugins/t-plug
+# main already holds the plugin as live has it.
+mkdir -p $P Site-Scripts/plugins/t-new; cp "$pb/plugins/t-plug/t-plug.php" "$pb/plugins/t-plug/index.php" $P/
+echo '<?php // a plugin live has but no backup holds' > Site-Scripts/plugins/t-new/t-new.php
+HS_ALLOW_MAIN=1 git add -A Site-Scripts/plugins && HS_ALLOW_MAIN=1 git commit -q -m "chore(test): plugin as live has it"
+hs start feat t-plug "Plugin test" >/dev/null; fill_plan t-plug; prompt 'approved' >/dev/null
+check "a plugin file reads from the backup by its full path" "hs_backup_read $pb $P/index.php | grep -q 'Silence'"
+check "another plugin's index.php is never picked up" "! hs_backup_read $pb $P/index.php | grep -q 'other plugin'"
+check "a plugin file the backup lacks reads as missing" "! hs_backup_read $pb $P/nope.php"
+check "a plugin file goes live under wp-content/plugins" "[ \"\$(hs_live_location $P/t-plug.php)\" = wp-content/plugins/t-plug/t-plug.php ]"
+check "drift is quiet when the plugin matches live" "! hs drift | grep -q 't-plug'"
+check "drift doesn't list plugin files as loose snippets" "! hs drift | grep -q 'LIVE ONLY   index.php'"
+check "drift shows the other live plugin as LIVE ONLY" "hs drift | grep -q 'LIVE ONLY   Site-Scripts/plugins/other/index.php'"
+printf '<?php echo (;\n' > $P/bad.php
+refute "lint catches a PHP error in a plugin" "hs lint"
+refute "and the commit is blocked" "hs save -m 'feat(t-plug): broken'"
+mv $P/bad.php "$TMP/"; git reset -q
+sed -i '' 's/1.2.2/1.2.3/; s/"live"/"ours"/' $P/t-plug.php
+check "status lists changed plugin files" "hs status | grep -q '$P/t-plug.php'"
+check "drift shows the change as DIFFERS" "hs drift | grep -q 'DIFFERS     $P/t-plug.php'"
+echo '<?php // new file' > $P/extra.php
+check "a new plugin file is LOCAL ONLY" "hs drift | grep -q 'LOCAL ONLY  $P/extra.php'"
+hs save -m "feat(t-plug): change the plugin" >/dev/null; prompt 'UAT PASSED' >/dev/null
+check "handover scaffolds a plugin package" "HS_STALE_DAYS=9999 hs handover"
+D=$(ls -d Site-Scripts/handover/t-plug-*)
+check "the changed plugin file is packaged under plugins/" "[ -f $D/files/plugins/t-plug/t-plug.php ] && [ -f $D/files/plugins/t-plug/extra.php ]"
+check "unchanged plugin files are not" "[ ! -e $D/files/plugins/t-plug/index.php ]"
+check "the rollback copy is live's version" "grep -q 1.2.2 $D/rollback/plugins/t-plug/t-plug.php"
+check "DEV-NOTES names the live path" "grep -q 'wp-content/plugins/t-plug/t-plug.php' $D/DEV-NOTES.md"
+mv "$D" "$TMP/pkg-plug"; mv work/t-plug/HANDOVER.pending "$TMP/" 2>/dev/null
+git checkout -q -- . 2>/dev/null; git checkout -q main
+hs start feat t-plug2 "Plugin without a live copy" >/dev/null; fill_plan t-plug2; prompt 'approved' >/dev/null
+echo '// changed' >> Site-Scripts/plugins/t-new/t-new.php
+hs save -m "feat(t-plug2): change a plugin with no live copy" >/dev/null; prompt 'UAT PASSED' >/dev/null
+check "drift says a plugin has no live copy" "hs drift | grep -q 'NO LIVE COPY Site-Scripts/plugins/t-new/'"
+check "an old backup doesn't block a plugin-only handover" "HS_STALE_DAYS=-1 hs handover"
+D=$(ls -d Site-Scripts/handover/t-plug2-*)
+check "with no live copy, DEV-NOTES says to download it first" "grep -q 'download .wp-content/plugins/t-new/' $D/DEV-NOTES.md"
+mv "$D" "$TMP/pkg-plug2"; mv work/t-plug2/HANDOVER.pending "$TMP/" 2>/dev/null
+git checkout -q -- . 2>/dev/null; git checkout -q main
+mkdir -p Site-Scripts/Latest-Drop/plugins/t-plug; cp "$newb/snippets.code-snippets.json" Site-Scripts/Latest-Drop/
+echo '<?php' > Site-Scripts/Latest-Drop/plugins/t-plug/t-plug.php; echo junk > Site-Scripts/Latest-Drop/plugins/t-plug/._t-plug.php
+hs snapshot >/dev/null 2>&1
+check "snapshot drops macOS ._ files" "[ -z \"\$(find Site-Scripts/live-site-backups-* -name '._*')\" ] && find Site-Scripts/live-site-backups-* -path '*plugins/t-plug/t-plug.php' | grep -q ."
+check "._ files are ignored by git" "touch ._x && git check-ignore -q ._x"; mv ._x "$TMP/"
+
 section "Sync"
 git checkout -q main
 hs start feat t-sync "Sync test" >/dev/null

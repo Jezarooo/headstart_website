@@ -353,6 +353,8 @@ handover_safety() { # stop before a package can overwrite something newer on liv
   backup=$(hs_newest_backup)
   for f in $files; do
     git cat-file -e "main:$f" 2>/dev/null || continue
+    # A plugin file the backup doesn't hold can't be checked against live; DEV-NOTES says to download it first.
+    if echo "$f" | grep -Eq "$HS_PLUGIN_RE" && ! { [ -n "$backup" ] && hs_backup_read "$backup" "$f" >/dev/null 2>&1; }; then continue; fi
     modified="$modified $f"
     if [ -n "$backup" ] && hs_live_differs "$backup" "$f" main; then moved="$moved
     $f"; fi
@@ -387,7 +389,7 @@ cmd_handover() {
     return 0
   fi
   if git status --porcelain | awk '{print $NF}' | grep -Eq "$HS_CODE_RE"; then
-    git status --short | grep -E " (Site-Scripts/(php|js|css)/|app/)" >&2
+    git status --short | grep -E " (Site-Scripts/(php|js|css|plugins)/|app/)" >&2
     hs_die "Uncommitted code changes. What ships must be committed: tools/hs save -m \"...\""
   fi
   local accept=""
@@ -415,6 +417,8 @@ cmd_handover() {
       case "$f" in *.php) case "$livecopy" in '<?php'*) ;; *) livecopy="<?php"$'\n\n'"$livecopy" ;; esac ;; esac
       printf '%s\n' "$livecopy" > "$dir/rollback/$sub"
       rb="rollback/$sub"
+    elif echo "$f" | grep -Eq "$HS_PLUGIN_RE"; then
+      rb="— no live copy in ${backup:-any backup}: download \`$(hs_live_location "$f" | cut -d/ -f1-3)/\` from live before replacing"
     elif [ "$change" = new ]; then rb="— new: deactivate/remove to roll back"
     else rb="— no copy in ${backup:-any live backup}: check live before replacing"; fi
     table="$table"$'\n'"| files/$sub | $change | \`$(hs_live_location "$f")\` | $rb |"
@@ -498,7 +502,7 @@ cmd_drift() {
   echo "Drift: working files vs $b"
   local f base w found slug
   # Live files kept as separate files in the backup.
-  find "$b" -type f \( -name '*.php' -o -name '*.js' -o -name '*.css' \) | sort | while read -r f; do
+  find "$b" -path "$b/plugins" -prune -o -type f \( -name '*.php' -o -name '*.js' -o -name '*.css' \) -print | sort | while read -r f; do
     base=$(hs_clean_name "$(basename "$f")"); found=""
     for w in Site-Scripts/php/"$base" Site-Scripts/js/"$base" Site-Scripts/css/"$base"; do
       [ -f "$w" ] && { found=$w; break; }
@@ -515,6 +519,27 @@ cmd_drift() {
   for w in Site-Scripts/php/*.php Site-Scripts/js/*.js Site-Scripts/css/*.css; do
     [ -f "$w" ] || continue
     hs_backup_read "$b" "$w" >/dev/null 2>&1 || echo "  LOCAL ONLY  $w"
+  done
+  # Our plugins: compared path by path with the backup's plugins/<name>/ (Gate 1 copies it from live).
+  local p name
+  if [ -d "$b/plugins" ]; then
+    find "$b/plugins" -type f ! -name '._*' ! -name '.DS_Store' | sort | while read -r f; do
+      w="Site-Scripts/${f#$b/}"
+      if [ ! -f "$w" ]; then echo "  LIVE ONLY   $w"
+      elif ! cmp -s "$f" "$w"; then echo "  DIFFERS     $w"; fi
+    done
+  fi
+  for p in Site-Scripts/plugins/*/; do
+    [ -d "$p" ] || continue
+    name=$(basename "$p")
+    if [ ! -d "$b/plugins/$name" ]; then
+      echo "  NO LIVE COPY Site-Scripts/plugins/$name/ (add wp-content/plugins/$name/ to the export as plugins/$name/)"
+      continue
+    fi
+    find "$p" -type f ! -name '._*' ! -name '.DS_Store' | sort | while read -r w; do
+      w=${w%/}; w=$(echo "$w" | sed 's#//#/#g')
+      [ -f "$b/${w#Site-Scripts/}" ] || echo "  LOCAL ONLY  $w"
+    done
   done
 }
 
@@ -533,7 +558,7 @@ cmd_snapshot() {
       *) cp -R "$drop/$i" "$dir/" ;;
     esac
   done
-  find "$dir" -name '.DS_Store' -exec rm -f {} + ; rm -rf "$dir/__MACOSX"
+  find "$dir" \( -name '.DS_Store' -o -name '._*' \) -exec rm -f {} + ; rm -rf "$dir/__MACOSX"
   { echo "# Live snapshot $(basename "$dir")"; echo; echo "Taken: $(hs_now)"; echo "Source: $(echo "$items" | tr '\n' ' ')"; echo; echo '```'; cmd_drift "$dir"; echo '```'; } > "$dir/SNAPSHOT.md"
   git add -A "$dir"
   HS_ALLOW_MAIN=1 git commit -q -m "snapshot: live export $(basename "$dir")"
