@@ -295,6 +295,35 @@ hs snapshot >/dev/null 2>&1
 check "snapshot drops macOS ._ files" "[ -z \"\$(find Site-Scripts/live-site-backups-* -name '._*')\" ] && find Site-Scripts/live-site-backups-* -path '*plugins/t-plug/t-plug.php' | grep -q ."
 check "._ files are ignored by git" "touch ._x && git check-ignore -q ._x"; mv ._x "$TMP/"
 
+section "Pull request (Gate 6 without a zip)"
+git checkout -q main
+hs start feat t-pr "PR test" >/dev/null; fill_plan t-pr; prompt 'approved' >/dev/null; prompt 'UAT PASSED' >/dev/null
+printf '<?php\n\n/**\n * T-Pr\n */\nadd_action( "init", function () {} );\n' > Site-Scripts/php/t-pr.code-snippets.php
+hs save -m "feat(t-pr): a new snippet" >/dev/null
+check "handover scaffolds the notes" "hs handover"
+D=$(ls -d Site-Scripts/handover/t-pr-*)
+check "the notes have the pull request sections" "grep -q '^## What changes' $D/DEV-NOTES.md && grep -q '^## Pages to check' $D/DEV-NOTES.md && grep -q '^## Anything to do in wp-admin' $D/DEV-NOTES.md"
+check "the table says where a new snippet goes in Nick's repo" "grep -q 'wp/origin/snippets/new-<Name>.php (t-pr)' $D/DEV-NOTES.md"
+refute "unfinished notes stop the second run" "hs handover"
+sed -i '' 's/TODO: //' "$D/DEV-NOTES.md"
+check "the second run records the handover" "hs handover"
+check "and builds no zip" "[ -z \"\$(find $D -name '*.zip')\" ] && ! grep -q '^zip:' work/t-pr/HANDOVER && grep -q '^dir: ' work/t-pr/HANDOVER"
+check "finish merges without a zip and points at the pull request step" "hs finish 2>&1 | grep -q 'tools/hs pr t-pr' && [ \"\$(git branch --show-current)\" = main ] && [ -n \"\$(git tag -l 'handover/t-pr-*')\" ]"
+check "status lists it as having no pull request" "hs status | grep 'no pull request recorded' | grep -q ' t-pr'"
+refute "pr refuses a link outside Nick's repo" "hs pr t-pr https://github.com/someone/else/pull/1"
+refute "pr refuses a link that is not a pull request" "hs pr t-pr https://github.com/firedev/headstart-wp/issues/3"
+refute "pr refuses an unknown task" "hs pr t-nope https://github.com/firedev/headstart-wp/pull/1"
+check "pr records the link and commits it" "hs pr t-pr https://github.com/firedev/headstart-wp/pull/1 && grep -qx 'pr: https://github.com/firedev/headstart-wp/pull/1' work/t-pr/HANDOVER && [ -z \"\$(git status --porcelain)\" ]"
+check "recording the same link again changes nothing" "h=\$(git rev-parse HEAD); hs pr t-pr https://github.com/firedev/headstart-wp/pull/1 && [ \"\$h\" = \"\$(git rev-parse HEAD)\" ]"
+check "a new link replaces the old one" "hs pr t-pr https://github.com/firedev/headstart-wp/pull/2 && [ \$(grep -c '^pr: ' work/t-pr/HANDOVER) = 1 ] && grep -qx 'pr: https://github.com/firedev/headstart-wp/pull/2' work/t-pr/HANDOVER"
+check "status shows the task with its link" "hs status | grep ' t-pr ' | grep -q 'pull/2'"
+hs start feat t-loc "Local test" >/dev/null; fill_plan t-loc; prompt 'approved' >/dev/null; prompt 'UAT PASSED' >/dev/null
+hs handover --local-only "test" >/dev/null; hs finish >/dev/null
+refute "pr refuses a local-only task" "hs pr t-loc https://github.com/firedev/headstart-wp/pull/3"
+git checkout -q -b feat/t-prbranch; refute "pr runs on main only" "hs pr t-pr https://github.com/firedev/headstart-wp/pull/4"; git checkout -q main; git branch -q -D feat/t-prbranch
+check "deployed logs the link" "hs deployed t-pr --note 'test' && tail -1 DEPLOY-LOG.md | grep -q 'test · https://github.com/firedev/headstart-wp/pull/2'"
+refute "a deployed task leaves the status list" "hs status | grep -q ' t-pr '"
+
 section "Sync"
 git checkout -q main
 hs start feat t-sync "Sync test" >/dev/null
