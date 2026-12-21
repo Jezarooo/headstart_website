@@ -340,7 +340,7 @@ function hs_efs_settings() {
  * Used whenever the Feed address box on the Sheet sync page is empty.
  */
 function hs_efs_default_url() {
-	return '';
+	return 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR7O32eoUMbMrjvFb-5p7FHXDQZAk1quV5F4OYHLS92JENo6vPx92VZYegcX5IOV6lrt_2vbLyqEul0/pub?gid=588651466&single=true&output=csv';
 }
 
 /** The address in use: the one saved on the Sheet sync page, otherwise the built-in one. */
