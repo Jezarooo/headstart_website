@@ -90,7 +90,7 @@ $rows = hs_efs_parse_csv( csv( array(
 $posts = array(
 	post( 1, 'SAME', 'First Day of Term 2', '20270104', '20270104', 'both', array( 'event_category' => 'academic', 'event_blurb' => 'By hand' ) ),
 	post( 2, 'CHG', 'Parents Evening', '20270210', '20270210', 'cherngtalay', array( 'event_location' => 'Hall' ) ),
-	post( 3, 'BACK', 'Book Week', '20270301', '20270305', 'chaofah', array( 'status' => 'trash' ) ),
+	post( 3, 'BACK', 'Book Week', '20270301', '20270305', 'chaofah', array( 'status' => 'trash', 'sync_binned' => true ) ), // binned by the sync
 	post( 4, 'GONE', 'Cancelled Trip', '20270401', '20270402' ),
 	post( 5, 'GONEPAST', 'Old Managed Event', '20261001', '20261001' ),
 	post( 6, '', 'Swimming Gala', '20270320', '20270320', 'chaofah' ),               // hand-made, same key
@@ -113,7 +113,7 @@ foreach ( $plan['update'] as $u ) { $upd[ $u['event_id'] ] = $u; }
 check( 'update: CHG, BACK, PASTNOW', array( 'BACK', 'CHG', 'PASTNOW' ) === ( function ( $a ) { sort( $a ); return $a; } )( array_keys( $upd ) ) );
 check( 'CHG changes title and both dates only', array( 'event_title', 'event_start_date', 'event_end_date' ) === array_keys( $upd['CHG']['changes'] ) );
 check( 'CHG keeps its hand-set location (feed empty)', ! isset( $upd['CHG']['changes']['event_location'] ) );
-check( 'BACK is restored from the Bin', true === $upd['BACK']['restore'] && ! $upd['BACK']['changes'] );
+check( 'BACK (binned by the sync) is restored from the Bin', true === $upd['BACK']['restore'] && ! $upd['BACK']['changes'] );
 check( 'event moved into the past still updates its upcoming post', isset( $upd['PASTNOW']['changes']['event_start_date'] ) );
 check( 'past on both sides untouched', ! isset( $upd['OLD'] ) );
 check( 'adopt the one matching hand-made post', 1 === count( $plan['adopt'] ) && 6 === $plan['adopt'][0]['post'] && 'ADOPT' === $plan['adopt'][0]['event_id'] );
@@ -145,6 +145,30 @@ check( 'removal cap: floor of 10', 10 === hs_efs_removal_cap( 40 ) );
 check( 'removal cap: 15% of 325 = 49', 49 === hs_efs_removal_cap( 325 ) );
 
 // ---- the real sample file ----
+// ---- review fixes: skipped rows and hand-binned posts ----
+$fp = hs_efs_parse_csv( csv( array(
+	row( 'OK1', 'Fine Event', '20270301', '20270301' ),
+	row( 'BAD1', 'Typo In Date', '2027-03-02', '20270302' ),
+	row( 'HB', 'Binned By Hand', '20270303', '20270303' ),
+	row( 'SB', 'Binned By Sync', '20270304', '20270304' ),
+) ) );
+check( 'bad row: feed still accepted, row skipped', $fp['ok'] && 1 === count( $fp['skipped'] ) );
+check( 'bad row: its event_id is recorded', array( 'BAD1' => true ) === $fp['skipped_ids'] );
+$fposts = array(
+	post( 21, 'OK1', 'Fine Event', '20270301', '20270301' ),
+	post( 22, 'BAD1', 'Typo In Date', '20270302', '20270302' ),
+	post( 23, 'HB', 'Binned By Hand', '20270303', '20270303', 'chaofah', array( 'status' => 'trash' ) ),
+	post( 24, 'SB', 'Binned By Sync', '20270304', '20270304', 'chaofah', array( 'status' => 'trash', 'sync_binned' => true ) ),
+	post( 25, 'LEFT', 'Really Gone', '20270305', '20270305' ),
+);
+$fplan = hs_efs_plan( $fp['rows'], $fposts, $TODAY, $fp['skipped_ids'] );
+check( 'bad row: its event is not binned', array( 'LEFT' ) === $ids( $fplan['remove'] ) );
+check( 'bad row: its event is listed as kept', array( 'BAD1' ) === $ids( $fplan['kept'] ) );
+check( 'without the skipped ids the old bug shows (guards the test)', in_array( 'BAD1', $ids( hs_efs_plan( $fp['rows'], $fposts, $TODAY )['remove'] ), true ) );
+check( 'hand-binned post still in the feed is not restored', array( 'SB' ) === $ids( $fplan['update'] ) && array( 'HB' ) === $ids( $fplan['hand_binned'] ) );
+check( 'sync-binned post is restored when its row is back', true === $fplan['update'][0]['restore'] );
+check( 'hand-binned post does not make the plan non-empty', hs_efs_plan_is_empty( hs_efs_plan( array( 'HB' => $fp['rows']['HB'] ), array( $fposts[2] ), $TODAY ) ) );
+
 $sample = isset( $argv[1] ) ? $argv[1] : getenv( 'HOME' ) . '/Desktop/Projects/School Calendar/preview/website-feed-sample.csv';
 if ( is_readable( $sample ) ) {
 	$p = hs_efs_parse_csv( file_get_contents( $sample ) );
