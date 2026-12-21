@@ -14,6 +14,7 @@
  *
  * Admin page: Events Calendar > Sheet sync (administrators).
  * Nightly run: WP-Cron hook `hs_events_feed_sync_nightly`, 04:00 Bangkok, off by default.
+ * Feed address: built in (hs_efs_default_url()); the Feed address box on the page overrides it.
  *
  * Stored data: options `hs_events_feed_settings`, `hs_events_feed_log` (neither
  * autoloaded); post meta `_hs_feed_event_id`.
@@ -334,6 +335,20 @@ function hs_efs_settings() {
 	return wp_parse_args( is_array( $s ) ? $s : array(), array( 'url' => '', 'nightly' => 0, 'email' => '', 'author' => 0 ) );
 }
 
+/**
+ * The built-in feed address: the sheet's "Website feed" tab, published to the web as CSV.
+ * Used whenever the Feed address box on the Sheet sync page is empty.
+ */
+function hs_efs_default_url() {
+	return 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR7O32eoUMbMrjvFb-5p7FHXDQZAk1quV5F4OYHLS92JENo6vPx92VZYegcX5IOV6lrt_2vbLyqEul0/pub?gid=588651466&single=true&output=csv';
+}
+
+/** The address in use: the one saved on the Sheet sync page, otherwise the built-in one. */
+function hs_efs_feed_url() {
+	$s = hs_efs_settings();
+	return '' !== $s['url'] ? $s['url'] : hs_efs_default_url();
+}
+
 function hs_efs_log() {
 	$l = get_option( 'hs_events_feed_log', array() );
 	return wp_parse_args( is_array( $l ) ? $l : array(), array( 'runs' => array(), 'last_total' => 0 ) );
@@ -541,7 +556,7 @@ function hs_efs_apply( $plan, $with_removals = true ) {
 add_action( 'init', function () {
 	$s    = hs_efs_settings();
 	$next = wp_next_scheduled( 'hs_events_feed_sync_nightly' );
-	if ( $s['nightly'] && '' !== $s['url'] ) {
+	if ( $s['nightly'] && '' !== hs_efs_feed_url() ) {
 		if ( ! $next ) {
 			$tz   = new DateTimeZone( 'Asia/Bangkok' );
 			$when = new DateTime( 'today 04:00', $tz );
@@ -564,10 +579,10 @@ function hs_efs_tell( $subject, $body ) {
 
 function hs_efs_run_nightly() {
 	$s = hs_efs_settings();
-	if ( ! $s['nightly'] || '' === $s['url'] ) {
+	if ( ! $s['nightly'] || '' === hs_efs_feed_url() ) {
 		return;
 	}
-	$got = hs_efs_fetch( $s['url'] );
+	$got = hs_efs_fetch( hs_efs_feed_url() );
 	$res = $got['ok'] ? hs_efs_check( $got['text'] ) : array( 'ok' => false, 'error' => $got['error'] );
 	if ( ! $res['ok'] ) {
 		hs_efs_record( array( 'who' => 'nightly', 'ok' => false, 'msg' => $res['error'] ) );
@@ -681,7 +696,7 @@ function hs_efs_admin_page() {
 					$error = 'The uploaded file was kept for 30 minutes and has gone. Choose it again.';
 				}
 			} else {
-				$got = hs_efs_fetch( $settings['url'] );
+				$got = hs_efs_fetch( hs_efs_feed_url() );
 				if ( $got['ok'] ) {
 					$text = $got['text'];
 				} else {
@@ -736,8 +751,8 @@ function hs_efs_admin_page() {
 			<form method="post" action="<?php echo esc_url( $page ); ?>" style="margin-bottom:14px">
 				<?php wp_nonce_field( 'hs_efs' ); ?>
 				<input type="hidden" name="hs_efs_action" value="check_feed">
-				<button class="button button-primary" <?php disabled( '' === $settings['url'] ); ?>>Check now</button>
-				<?php if ( '' === $settings['url'] ) : ?><span class="description">Set the feed address below first, or check a file.</span><?php endif; ?>
+				<button class="button button-primary" <?php disabled( '' === hs_efs_feed_url() ); ?>>Check now</button>
+				<?php if ( '' === hs_efs_feed_url() ) : ?><span class="description">Set the feed address below first, or check a file.</span><?php endif; ?>
 			</form>
 			<form method="post" action="<?php echo esc_url( $page ); ?>" enctype="multipart/form-data">
 				<?php wp_nonce_field( 'hs_efs' ); ?>
@@ -756,7 +771,11 @@ function hs_efs_admin_page() {
 				<table class="form-table" role="presentation"><tbody>
 					<tr><th scope="row"><label for="hs_efs_url">Feed address</label></th>
 						<td><input type="url" class="large-text code" id="hs_efs_url" name="hs_efs_url" value="<?php echo esc_attr( $settings['url'] ); ?>" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv">
-						<p class="description">The sheet's Website feed tab, published to the web as CSV.</p></td></tr>
+						<p class="description">The sheet's Website feed tab, published to the web as CSV.
+						<?php if ( '' !== hs_efs_default_url() ) : ?>
+							Leave empty to use the built-in address: <code style="word-break:break-all"><?php echo esc_html( hs_efs_default_url() ); ?></code><br>
+							<strong>In use now: <?php echo '' !== $settings['url'] ? 'the address in the box (it overrides the built-in one)' : 'the built-in address'; ?>.</strong>
+						<?php endif; ?></p></td></tr>
 					<tr><th scope="row">Nightly sync</th>
 						<td><label><input type="checkbox" name="hs_efs_nightly" value="1" <?php checked( $settings['nightly'] ); ?>> Run every night at 04:00 (Bangkok)</label>
 						<p class="description"><?php echo $next ? 'Next run: ' . esc_html( wp_date( 'D j M, H:i', $next, new DateTimeZone( 'Asia/Bangkok' ) ) ) . ' Bangkok time.' : 'Not scheduled.'; ?> A nightly run changes nothing when the feed looks wrong, and never moves more than <?php echo (int) hs_efs_removal_cap( 0 ); ?> events (or 15%) to the Bin without you.</p></td></tr>
