@@ -1,23 +1,23 @@
-# {{TITLE}} — dev notes
+# {{TITLE}}
 
-Package `{{ZIP}}` · {{DATE}} · branch `{{BRANCH}}`
+Handover `{{ZIP}}` · {{DATE}} · branch `{{BRANCH}}`
 
-## Problem
-TODO: technical description for a developer: what was wrong, where (snippet / function / hook / file), and why it happened.
+This file is the description of the pull request on `firedev/headstart-wp`. Paste it from "What changes" down.
 
-## Change
-TODO: what the code does now, function by function, and what is deliberately unchanged.
+## What changes
+TODO: what this does and why, in a few lines a reviewer can check against the diff. Name the snippet / function / hook, and what is deliberately unchanged.
+
+## Pages to check
+TODO: full URLs on headstartphuket.com, and what each should show after deploy. Write "none" if nothing a visitor or editor sees changes.
+
+## Anything to do in wp-admin
+TODO: steps after deploy (a setting to flip, a shortcode to place, permalinks to save), in order. Write "nothing" if there is none.
+- Purge WP Super Cache and Cloudflare APO after deploying if URLs, redirects or page output changed.
 
 ## Files
 {{FILE_TABLE}}
 
-## Watch out for
-TODO: anything unusual about deploying this (a new snippet, activation order, rewrite flush, files in uploads/hs-head); delete this line if nothing.
-- Purge WP Super Cache and Cloudflare APO after deploying if URLs, redirects or page output changed.
-- Cloudflare challenges plain `curl` (403); send a browser user agent when checking.
+A snippet keeps Nick's header in his repo (`new` in place of the number for a new one), with the code after it and no `?>` at the end. `rollback/` here holds the live version from the newest backup, for reference: in his repo git already shows the diff.
 
-## Quick check after deploy (optional)
-TODO: one short command or click-path, with the expected result.
-
-## Previous version
-`rollback/` holds the live files as they were before this change, if you need to revert. Files marked *new* have no previous version: deactivate them instead.
+## Notes for the reviewer
+TODO: anything unusual (activation order, a rewrite flush, new options or meta, files in uploads/hs-head), what was tested and how, and any question for Nick. Write "nothing" if there is none.

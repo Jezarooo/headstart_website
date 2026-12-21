@@ -105,6 +105,21 @@ hs_live_location() { # repo path -> where it goes on live, for DEV-NOTES
   esac
 }
 
+# Nick's repo: a mirror of live under wp/origin/. Work reaches live as a pull request there (CLAUDE.md, Gate 6).
+HS_NICK_REPO=${HS_NICK_REPO:-firedev/headstart-wp}
+hs_nick_path() { # repo path, new|modified -> where that file goes in Nick's repo, for DEV-NOTES
+  local n
+  case "$1" in
+    Site-Scripts/php/*) n=$(basename "$1" .code-snippets.php)
+      if [ "${2:-}" = new ]; then echo "wp/origin/snippets/new-<Name>.php ($n)"; else echo "wp/origin/snippets/NNN-<Name>.php ($n)"; fi ;;
+    Site-Scripts/js/*) echo "wp/origin/hs-head/$(basename "$1")" ;;
+    Site-Scripts/css/*) echo "wp/origin/custom-css-js/<id>-<slug>.css ($(basename "$1"))" ;;
+    app/public/wp-content/mu-plugins/*) echo "wp/wp-content/mu-plugins/$(basename "$1")" ;;
+    Site-Scripts/plugins/*) echo "wp/wp-content/plugins/${1#Site-Scripts/plugins/}" ;;
+    *) echo "$1" ;;
+  esac
+}
+
 # --- Reading live backups (a backup may hold one JSON export of all snippets, or separate files) ---
 hs_backup_age() { # backup dir -> age in days
   local d; d=$(echo "${1##*live-site-backups-}" | cut -c1-10)

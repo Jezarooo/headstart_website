@@ -30,10 +30,11 @@ HeadStart workflow — tools/hs <command>
   Gate 4  lint [files...]          Lint changed PHP/JS (records receipts)
           receipt <files...>       Record externally-linted PHP (needs HS_EXTERNAL_LINT="<how>")
   Gate 5  uat --via "<how>"        USER ONLY. Record that UAT passed (or wasn't needed, and why)
-  Gate 6  handover                 Build Site-Scripts/handover/<slug>-<date>/ (run twice: scaffold, then zip)
-          handover --local-only "why"   For tasks that ship nothing to live: record that instead of a zip
+  Gate 6  handover                 Build Site-Scripts/handover/<slug>-<date>/ (run twice: scaffold, then record). No zip: it goes to Nick as a pull request
+          handover --local-only "why"   For tasks that ship nothing to live: record that instead of a package
           handover --accept-drift "why" Package even though live differs from main or the backup is old (recorded in DEV-NOTES)
           finish                   Merge the task into main and tag it
+          pr <slug> <url>          Record the pull request on firedev/headstart-wp that carries a finished task (on main)
   Gate 7  deployed <slug> [--note "..."]   Log a confirmed live deploy (on main) and tag it
           publish [--done]         Bundle commits GitHub doesn't have yet into .hs-outbox/ (cloud push); --done after pushing
           status [--brief]         Where are we?
@@ -85,6 +86,10 @@ plan_pending() { # 0 if this branch has a finished plan waiting for the user's a
   [ -n "$wd" ] && [ -f "$wd/plan.md" ] && ! grep -q 'TODO:' "$wd/plan.md" && ! hs_approved
 }
 
+hs_task_pr() { # slug -> the pull request recorded for it, if any
+  sed -n 's/^pr: //p' "work/$1/HANDOVER" 2>/dev/null | tail -1
+}
+
 unlogged_handovers() { # slugs that were packaged but never confirmed live
   local t s
   for t in $(git tag -l 'handover/*'); do
@@ -107,8 +112,15 @@ hs_health() { # problems worth seeing at session start; quiet when all is well
     if [ -n "$holder" ]; then echo "! http://headstart.local is down: port 80 is closed and ${holder}holds port 443, which stops Local's router starting."
     else echo "! http://headstart.local is down: port 80 is closed. Start the site in Local."; fi
   fi
-  local n; n=$(unlogged_handovers | tr '\n' ' ')
-  [ -n "$n" ] && echo "! Sent to the dev but not confirmed live: $n"
+  local s url none="" any=""
+  for s in $(unlogged_handovers); do
+    url=$(hs_task_pr "$s")
+    if [ -n "$url" ]; then
+      [ -n "$any" ] || echo "! With Nick, not confirmed live:"; any=1
+      printf '      %-34s %s\n' "$s" "$url"
+    else none="$none $s"; fi
+  done
+  [ -n "$none" ] && echo "! Handed over, no pull request recorded, not confirmed live:$none"
   if plan_pending; then
     echo "! Plan awaiting approval: file://$ROOT/$(hs_workdir)/plan.md"
   fi
@@ -406,7 +418,7 @@ cmd_handover() {
   name=$(basename "$dir")
   local backup; backup=$(hs_newest_backup)
   rm -rf "$dir/files" "$dir/rollback"; mkdir -p "$dir/files"
-  local table="| File in package | Change | Goes on live as | Previous version |"$'\n'"|---|---|---|---|"
+  local table="| File in package | Change | Goes on live as | In Nick's repo | Previous version |"$'\n'"|---|---|---|---|---|"
   local f sub rb change livecopy
   for f in $files; do
     sub=$(handover_subpath "$f"); mkdir -p "$dir/files/$(dirname "$sub")"; cp "$f" "$dir/files/$sub"
@@ -421,43 +433,43 @@ cmd_handover() {
       rb="— no live copy in ${backup:-any backup}: download \`$(hs_live_location "$f" | cut -d/ -f1-3)/\` from live before replacing"
     elif [ "$change" = new ]; then rb="— new: deactivate/remove to roll back"
     else rb="— no copy in ${backup:-any live backup}: check live before replacing"; fi
-    table="$table"$'\n'"| files/$sub | $change | \`$(hs_live_location "$f")\` | $rb |"
+    table="$table"$'\n'"| files/$sub | $change | \`$(hs_live_location "$f")\` | \`$(hs_nick_path "$f" "$change")\` | $rb |"
   done
-  for f in $(deleted_code); do table="$table"$'\n'"| $(handover_subpath "$f") | DELETED — remove/deactivate on live | \`$(hs_live_location "$f")\` | — |"; done
+  for f in $(deleted_code); do table="$table"$'\n'"| $(handover_subpath "$f") | DELETED — remove/deactivate on live | \`$(hs_live_location "$f")\` | \`$(hs_nick_path "$f" modified)\` | — |"; done
   if [ ! -f "$dir/DEV-NOTES.md" ]; then
-    TITLE="$(sed -n '1s/^# Plan: //p' "$wd/plan.md")" ZIP="$name.zip" DATE="$(hs_today)" BRANCH="$(hs_branch)" TABLE="$table" \
+    TITLE="$(sed -n '1s/^# Plan: //p' "$wd/plan.md")" ZIP="$name" DATE="$(hs_today)" BRANCH="$(hs_branch)" TABLE="$table" \
       awk '{gsub(/\{\{TITLE\}\}/,ENVIRON["TITLE"]);gsub(/\{\{ZIP\}\}/,ENVIRON["ZIP"]);gsub(/\{\{DATE\}\}/,ENVIRON["DATE"]);gsub(/\{\{BRANCH\}\}/,ENVIRON["BRANCH"]);if($0=="{{FILE_TABLE}}"){print ENVIRON["TABLE"];next};print}' \
       "$TPL/DEV-NOTES.md" > "$dir/DEV-NOTES.md"
     echo "dir: $dir" > "$wd/HANDOVER.pending"
     [ -n "$accept" ] && printf '\n## Live drift accepted\n%s\n' "$accept" >> "$dir/DEV-NOTES.md"
     if printf '%s\n' "$files" | grep -q '^Site-Scripts/js/'; then
-      awk '{print} /^## Watch out for/{print "- JS files keep their live hash names: upload each `files/js/<name>.js` to `wp-content/uploads/hs-head/` under the name in the \"Goes on live as\" column, overwriting the old file."}' "$dir/DEV-NOTES.md" > "$dir/DEV-NOTES.md.tmp" && mv "$dir/DEV-NOTES.md.tmp" "$dir/DEV-NOTES.md"
+      awk '{print} /^## Notes for the reviewer/{print "- JS files go into `wp/origin/hs-head/` under their readable names (the \"In Nick'"'"'s repo\" column); his deploy gives them the hash name shown under \"Goes on live as\"."}' "$dir/DEV-NOTES.md" > "$dir/DEV-NOTES.md.tmp" && mv "$dir/DEV-NOTES.md.tmp" "$dir/DEV-NOTES.md"
     fi
     hs_ok "Scaffolded $dir (files/, rollback/, DEV-NOTES.md)."
-    hs_info "Next: complete every TODO: in $dir/DEV-NOTES.md, then run tools/hs handover again to zip + commit."
+    hs_info "Next: complete every TODO: in $dir/DEV-NOTES.md, then run tools/hs handover again to record + commit."
     return 0
   fi
   grep -q 'TODO:' "$dir/DEV-NOTES.md" && hs_die "$dir/DEV-NOTES.md still has TODO: markers."
   if [ -n "$accept" ] && ! grep -qF "$accept" "$dir/DEV-NOTES.md"; then
     printf '\n## Live drift accepted\n%s\n' "$accept" >> "$dir/DEV-NOTES.md"
   fi
+  # No zip: the work reaches Nick as a pull request on his repo (CLAUDE.md, Gate 6). DEV-NOTES.md is its description.
   rm -f "$dir/$name.zip" "$wd/HANDOVER.pending"
-  ( cd "$dir" && zip -qr "$name.zip" DEV-NOTES.md files $( [ -d rollback ] && echo rollback ) -x '*.DS_Store' )
-  { echo "dir: $dir"; echo "zip: $dir/$name.zip"; echo "built_at: $(hs_now)"; echo "head: $(git rev-parse --short HEAD)"; } > "$wd/HANDOVER"
+  { echo "dir: $dir"; echo "built_at: $(hs_now)"; echo "head: $(git rev-parse --short HEAD)"; } > "$wd/HANDOVER"
   git add -A "$dir" "$wd"
-  git commit -q -m "handover($slug): package $name"
-  hs_ok "Handover packaged: $dir/$name.zip"
+  git commit -q -m "handover($slug): notes and files for the pull request ($name)"
+  hs_ok "Handover ready: $dir (DEV-NOTES.md is the pull request description)."
   hs_info "Next: tools/hs finish"
 }
 
 cmd_finish() {
   need_task; hs_approved || hs_die "Plan not approved."
-  local wd slug br zip; wd=$(hs_workdir); slug=$(hs_slug); br=$(hs_branch)
+  local wd slug br dir; wd=$(hs_workdir); slug=$(hs_slug); br=$(hs_branch)
   [ -f "$wd/UAT" ] || hs_die "UAT not recorded."
   [ -f "$wd/HANDOVER" ] || hs_die "Handover not built (tools/hs handover, or handover --local-only \"why\")."
   local local_only; local_only=$(sed -n 's/^local_only: //p' "$wd/HANDOVER")
   if [ -z "$local_only" ]; then
-    zip=$(sed -n 's/^zip: //p' "$wd/HANDOVER"); [ -f "$zip" ] || hs_die "Handover zip missing: $zip"
+    dir=$(sed -n 's/^dir: //p' "$wd/HANDOVER"); [ -f "$dir/DEV-NOTES.md" ] || hs_die "Handover notes missing: $dir/DEV-NOTES.md"
   fi
   need_clean
   local title; title=$(sed -n '1s/^# Plan: //p' "$wd/plan.md")
@@ -468,14 +480,32 @@ cmd_finish() {
     git branch -q -d "$br"
     hs_ok "Merged $br into main, tagged local/$slug-$(hs_today). Nothing to send to the dev."
   else
-    HS_ALLOW_MAIN=1 git merge -q --no-ff "$br" -m "${br%%/*}($slug): $title" -m "Handover: $zip"
-    git tag -a "handover/$slug-$(hs_today)" -m "$title — $zip"
+    HS_ALLOW_MAIN=1 git merge -q --no-ff "$br" -m "${br%%/*}($slug): $title" -m "Handover: $dir"
+    git tag -a "handover/$slug-$(hs_today)" -m "$title — $dir"
     git branch -q -d "$br"
     hs_ok "Merged $br into main, tagged handover/$slug-$(hs_today)."
-    hs_info "Send to the dev: $zip"
-    hs_info "When the dev confirms it is live: tools/hs deployed $slug --note \"...\""
+    hs_info "Next, on the user's go: the pull request on $HS_NICK_REPO (CLAUDE.md, Gate 6), with $dir/DEV-NOTES.md as its description."
+    hs_info "Then record it: tools/hs pr $slug <pull request url>"
+    hs_info "When the pull request says it is live: tools/hs deployed $slug --note \"...\""
   fi
   hs_info "Then get it onto GitHub: git push origin main --follow-tags (Mac), or tools/hs publish (cloud)."
+}
+
+cmd_pr() { # record which pull request on Nick's repo carries a finished task
+  local slug=${1:-} url=${2:-}
+  [ -n "$slug" ] && [ -n "$url" ] || hs_die "Usage: tools/hs pr <slug> <pull request url>"
+  need_main; need_clean
+  echo "$url" | grep -Eq "^https://github\.com/$HS_NICK_REPO/pull/[0-9]+$" \
+    || hs_die "Not a pull request on $HS_NICK_REPO: $url (expected https://github.com/$HS_NICK_REPO/pull/<number>)"
+  [ -n "$(git tag -l "local/$slug-*")" ] && [ -z "$(git tag -l "handover/$slug-*")" ] && hs_die "'$slug' was a local-only task: nothing goes to Nick."
+  [ -n "$(git tag -l "handover/$slug-*")" ] && [ -f "work/$slug/HANDOVER" ] || hs_die "No finished handover for '$slug': finish the task first."
+  if [ "$(hs_task_pr "$slug")" = "$url" ]; then hs_ok "Already recorded: $slug is in $url"; return 0; fi
+  grep -v '^pr: ' "work/$slug/HANDOVER" > "work/$slug/HANDOVER.tmp"; echo "pr: $url" >> "work/$slug/HANDOVER.tmp"
+  mv "work/$slug/HANDOVER.tmp" "work/$slug/HANDOVER"
+  git add "work/$slug/HANDOVER"
+  HS_ALLOW_MAIN=1 git commit -q -m "handover($slug): pull request ${url##*/pull/} on $HS_NICK_REPO" -m "$url"
+  hs_ok "Recorded: $slug is in $url"
+  hs_info "Merged there is not live: wait for the \"live\" comment, then tools/hs deployed $slug --note \"...\""
 }
 
 cmd_deployed() {
@@ -487,6 +517,8 @@ cmd_deployed() {
   [ -n "$(git tag -l "local/$slug-*")" ] && [ -z "$tag" ] && hs_die "'$slug' was a local-only task — nothing was deployed."
   [ -n "$tag" ] || hs_die "No handover tag for '$slug' — finish the task first."
   [ -f DEPLOY-LOG.md ] || printf '# Deploy log\n\nOne row per change confirmed live. Written by `tools/hs deployed` only.\n\n| Date | Task | Handover | Commit | Note |\n|---|---|---|---|---|\n' > DEPLOY-LOG.md
+  local pr; pr=$(hs_task_pr "$slug")
+  [ -n "$pr" ] && note="${note:+$note · }$pr"
   printf '| %s | %s | %s | %s | %s |\n' "$(hs_today)" "$slug" "$tag" "$(git rev-parse --short "$tag^{commit}")" "${note:-—}" >> DEPLOY-LOG.md
   git add DEPLOY-LOG.md
   if [ -n "$note" ]; then HS_ALLOW_MAIN=1 git commit -q -m "deploy($slug): confirmed live $(hs_today)" -m "$note"
@@ -768,12 +800,12 @@ cmd_hook() {
 }
 
 c=${1:-help}; [ $# -gt 0 ] && shift
-case "$c" in start|approve|save|uat|handover|finish|deployed|snapshot|sync) hs_git_safe_begin;; esac
+case "$c" in start|approve|save|uat|handover|finish|pr|deployed|snapshot|sync) hs_git_safe_begin;; esac
 case "$c" in
   status) cmd_status "$@";; setup) cmd_setup;; start) cmd_start "$@";; approve) cmd_approve "$@";;
   plan) cmd_plan "$@";; sync) cmd_sync;; learned) cmd_learned;;
   save) cmd_save "$@";; lint) cmd_lint "$@";; receipt) cmd_receipt "$@";; uat) cmd_uat "$@";;
-  handover) cmd_handover "$@";; finish) cmd_finish;; deployed) cmd_deployed "$@";;
+  handover) cmd_handover "$@";; finish) cmd_finish;; pr) cmd_pr "$@";; deployed) cmd_deployed "$@";;
   snapshot) cmd_snapshot;; drift) cmd_drift "$@";; fetch-js) cmd_fetch_js;; publish) cmd_publish "$@";; guard) cmd_guard "$@";; hook) cmd_hook "$@";;
   help|-h|--help) usage;; *) usage; exit 1;;
 esac
