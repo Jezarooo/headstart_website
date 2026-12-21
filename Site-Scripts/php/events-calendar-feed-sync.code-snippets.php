@@ -13,7 +13,8 @@
  * or later. Nothing is deleted for good.
  *
  * Admin page: Events Calendar > Sheet sync (administrators).
- * Nightly run: WP-Cron hook `hs_events_feed_sync_nightly`, 04:00 Bangkok, off by default.
+ * On/Off switch at the top of that page, off by default. While off: no nightly run, no Apply.
+ * Nightly run (when on): WP-Cron hook `hs_events_feed_sync_nightly`, 04:00 Bangkok.
  * Feed address: built in (hs_efs_default_url()); the Feed address box on the page overrides it.
  *
  * Stored data: options `hs_events_feed_settings`, `hs_events_feed_log` (neither
@@ -332,7 +333,7 @@ function hs_efs_post_type() {
 
 function hs_efs_settings() {
 	$s = get_option( 'hs_events_feed_settings', array() );
-	return wp_parse_args( is_array( $s ) ? $s : array(), array( 'url' => '', 'nightly' => 0, 'email' => '', 'author' => 0 ) );
+	return wp_parse_args( is_array( $s ) ? $s : array(), array( 'url' => '', 'on' => 0, 'email' => '', 'author' => 0 ) );
 }
 
 /**
@@ -347,6 +348,12 @@ function hs_efs_default_url() {
 function hs_efs_feed_url() {
 	$s = hs_efs_settings();
 	return '' !== $s['url'] ? $s['url'] : hs_efs_default_url();
+}
+
+/** The switch at the top of the Sheet sync page. Off: no nightly run and no Apply. */
+function hs_efs_is_on() {
+	$s = hs_efs_settings();
+	return ! empty( $s['on'] );
 }
 
 function hs_efs_log() {
@@ -553,10 +560,10 @@ function hs_efs_apply( $plan, $with_removals = true ) {
 // 6. NIGHTLY RUN
 // =====================================================================
 
-add_action( 'init', function () {
-	$s    = hs_efs_settings();
+/** Schedules the nightly run when sync is on and there is an address; clears it otherwise. */
+function hs_efs_schedule() {
 	$next = wp_next_scheduled( 'hs_events_feed_sync_nightly' );
-	if ( $s['nightly'] && '' !== hs_efs_feed_url() ) {
+	if ( hs_efs_is_on() && '' !== hs_efs_feed_url() ) {
 		if ( ! $next ) {
 			$tz   = new DateTimeZone( 'Asia/Bangkok' );
 			$when = new DateTime( 'today 04:00', $tz );
@@ -568,7 +575,8 @@ add_action( 'init', function () {
 	} elseif ( $next ) {
 		wp_clear_scheduled_hook( 'hs_events_feed_sync_nightly' );
 	}
-} );
+}
+add_action( 'init', 'hs_efs_schedule' );
 
 function hs_efs_tell( $subject, $body ) {
 	$s = hs_efs_settings();
@@ -579,7 +587,7 @@ function hs_efs_tell( $subject, $body ) {
 
 function hs_efs_run_nightly() {
 	$s = hs_efs_settings();
-	if ( ! $s['nightly'] || '' === hs_efs_feed_url() ) {
+	if ( ! hs_efs_is_on() || '' === hs_efs_feed_url() ) {
 		return;
 	}
 	$got = hs_efs_fetch( hs_efs_feed_url() );
@@ -669,11 +677,22 @@ function hs_efs_admin_page() {
 		if ( 'save' === $action ) {
 			$url = isset( $_POST['hs_efs_url'] ) ? esc_url_raw( trim( wp_unslash( $_POST['hs_efs_url'] ) ), array( 'https', 'http' ) ) : '';
 			$settings['url']     = $url;
-			$settings['nightly'] = empty( $_POST['hs_efs_nightly'] ) ? 0 : 1;
 			$settings['email']   = isset( $_POST['hs_efs_email'] ) ? sanitize_email( wp_unslash( $_POST['hs_efs_email'] ) ) : '';
 			$settings['author']  = get_current_user_id();
 			update_option( 'hs_events_feed_settings', $settings, false );
+			hs_efs_schedule();
 			$notice = '<div class="notice notice-success"><p>Settings saved.</p></div>';
+
+		} elseif ( 'switch' === $action ) {
+			$settings['on']     = ( isset( $_POST['hs_efs_on'] ) && '1' === $_POST['hs_efs_on'] ) ? 1 : 0;
+			$settings['author'] = get_current_user_id();
+			update_option( 'hs_events_feed_settings', $settings, false );
+			hs_efs_schedule();
+			hs_efs_record( array( 'who' => $who, 'src' => 'switch', 'ok' => true, 'msg' => $settings['on'] ? 'Sync turned on.' : 'Sync turned off.' ) );
+			$notice = '<div class="notice notice-success"><p>' . ( $settings['on'] ? 'Sync is on. Check now, then Apply, to bring the events in straight away; otherwise the nightly run does it.' : 'Sync is off. Nothing will change here until it is turned on again.' ) . '</p></div>';
+
+		} elseif ( 'apply' === $action && ! hs_efs_is_on() ) {
+			$notice = '<div class="notice notice-error"><p>Sync is off, so nothing was applied. Turn it on at the top of this page first.</p></div>';
 
 		} elseif ( 'check_feed' === $action || 'check_file' === $action || 'apply' === $action ) {
 			$source = ( 'check_file' === $action || ( 'apply' === $action && isset( $_POST['hs_efs_source'] ) && 'file' === $_POST['hs_efs_source'] ) ) ? 'file' : 'feed';
@@ -743,6 +762,24 @@ function hs_efs_admin_page() {
 		<p><strong><?php echo (int) $managed->found_posts; ?></strong> events here come from the sheet.
 			<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . hs_efs_post_type() . '&hs_v3_date_filter=all&hs_efs_only=1' ) ); ?>">See them in All Events</a></p>
 
+		<?php $is_on = hs_efs_is_on(); $last = null; foreach ( $log['runs'] as $run ) { if ( 'switch' !== $run['src'] ) { $last = $run; break; } } ?>
+		<div class="card hs-efs-switch" style="max-width:760px;padding:16px 20px;border-left:4px solid <?php echo $is_on ? '#00a32a' : '#8c8f94'; ?>">
+			<form method="post" action="<?php echo esc_url( $page ); ?>" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+				<?php wp_nonce_field( 'hs_efs' ); ?>
+				<input type="hidden" name="hs_efs_action" value="switch">
+				<input type="hidden" name="hs_efs_on" value="<?php echo $is_on ? '0' : '1'; ?>">
+				<h2 style="margin:0">Sync is <?php echo $is_on ? 'ON' : 'OFF'; ?></h2>
+				<button class="button <?php echo $is_on ? '' : 'button-primary'; ?>"><?php echo $is_on ? 'Turn sync off' : 'Turn sync on'; ?></button>
+			</form>
+			<p style="margin-bottom:0"><?php if ( $is_on ) : ?>
+				Runs every night at 04:00 (Bangkok). <?php echo $next ? 'Next run: ' . esc_html( wp_date( 'D j M, H:i', $next, new DateTimeZone( 'Asia/Bangkok' ) ) ) . '.' : ( '' === hs_efs_feed_url() ? 'Not scheduled: there is no feed address.' : 'Not scheduled yet.' ); ?>
+				A nightly run changes nothing when the feed looks wrong, and never moves more than <?php echo (int) hs_efs_removal_cap( 0 ); ?> events (or 15%) to the Bin without you.
+			<?php else : ?>
+				Not scheduled. While sync is off nothing here changes: there is no nightly run and no Apply. Check now still works, so you can read the list first.
+			<?php endif; ?>
+			<?php if ( $last ) : ?><br>Last run: <?php echo esc_html( wp_date( 'D j M Y, H:i', $last['t'], new DateTimeZone( 'Asia/Bangkok' ) ) . ', ' . $last['who'] ); ?>.<?php endif; ?></p>
+		</div>
+
 		<?php if ( $result && $result['ok'] ) { hs_efs_render_plan( $result, $source, $page ); } ?>
 
 		<div class="card" style="max-width:760px;padding:16px 20px">
@@ -776,9 +813,6 @@ function hs_efs_admin_page() {
 							Leave empty to use the built-in address: <code style="word-break:break-all"><?php echo esc_html( hs_efs_default_url() ); ?></code><br>
 							<strong>In use now: <?php echo '' !== $settings['url'] ? 'the address in the box (it overrides the built-in one)' : 'the built-in address'; ?>.</strong>
 						<?php endif; ?></p></td></tr>
-					<tr><th scope="row">Nightly sync</th>
-						<td><label><input type="checkbox" name="hs_efs_nightly" value="1" <?php checked( $settings['nightly'] ); ?>> Run every night at 04:00 (Bangkok)</label>
-						<p class="description"><?php echo $next ? 'Next run: ' . esc_html( wp_date( 'D j M, H:i', $next, new DateTimeZone( 'Asia/Bangkok' ) ) ) . ' Bangkok time.' : 'Not scheduled.'; ?> A nightly run changes nothing when the feed looks wrong, and never moves more than <?php echo (int) hs_efs_removal_cap( 0 ); ?> events (or 15%) to the Bin without you.</p></td></tr>
 					<tr><th scope="row"><label for="hs_efs_email">Email problems to</label></th>
 						<td><input type="email" class="regular-text" id="hs_efs_email" name="hs_efs_email" value="<?php echo esc_attr( $settings['email'] ); ?>">
 						<p class="description">Optional. Sent only when a nightly run refuses or holds removals.</p></td></tr>
@@ -853,6 +887,9 @@ function hs_efs_render_plan( $result, $source, $page ) {
 			<?php if ( count( $plan['remove'] ) > $cap ) : ?>
 				<div class="notice notice-warning inline"><p><strong><?php echo count( $plan['remove'] ); ?> events would go to the Bin.</strong> That is more than a nightly run is allowed (<?php echo (int) $cap; ?>). Read the list below before you apply.</p></div>
 			<?php endif; ?>
+			<?php if ( ! hs_efs_is_on() ) : ?>
+				<p><strong>Sync is off, so these changes cannot be applied.</strong> Turn it on at the top of this page, then check again.</p>
+			<?php else : ?>
 			<form method="post" action="<?php echo esc_url( $page ); ?>">
 				<?php wp_nonce_field( 'hs_efs' ); ?>
 				<input type="hidden" name="hs_efs_action" value="apply">
@@ -860,6 +897,7 @@ function hs_efs_render_plan( $result, $source, $page ) {
 				<input type="hidden" name="hs_efs_hash" value="<?php echo esc_attr( $result['hash'] ); ?>">
 				<p><button class="button button-primary button-hero">Apply these changes</button></p>
 			</form>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<?php if ( $plan['remove'] ) : ?>
