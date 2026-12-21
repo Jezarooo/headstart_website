@@ -53,10 +53,10 @@ function hs_efs_valid_date( $ymd ) {
 /**
  * Turn the feed's CSV text into rows.
  *
- * @return array ok (bool), error (string), rows (event_id => row), skipped (list of line + why), total (int)
+ * @return array ok (bool), error (string), rows (event_id => row), skipped (list of line + why), skipped_ids (event_id => true), total (int)
  */
 function hs_efs_parse_csv( $text ) {
-	$out  = array( 'ok' => false, 'error' => '', 'rows' => array(), 'skipped' => array(), 'total' => 0 );
+	$out  = array( 'ok' => false, 'error' => '', 'rows' => array(), 'skipped' => array(), 'skipped_ids' => array(), 'total' => 0 );
 	$text = (string) $text;
 	if ( 0 === strncmp( $text, "\xEF\xBB\xBF", 3 ) ) {
 		$text = substr( $text, 3 );
@@ -119,6 +119,9 @@ function hs_efs_parse_csv( $text ) {
 		}
 		if ( '' !== $why ) {
 			$out['skipped'][] = array( 'line' => $line, 'why' => $why . ( '' !== $row['event_id'] ? ' (' . $row['event_id'] . ')' : '' ) );
+			if ( '' !== $row['event_id'] ) {
+				$out['skipped_ids'][ $row['event_id'] ] = true; // its event must not be taken for one that left the feed
+			}
 			continue;
 		}
 		if ( isset( $out['rows'][ $row['event_id'] ] ) ) {
@@ -197,10 +200,11 @@ function hs_efs_diff( $row, $post ) {
  * @param array  $rows  event_id => row, from hs_efs_parse_csv().
  * @param array  $posts List of posts: ID, status, event_id ('' when not ours), then the event fields.
  * @param string $today yyyymmdd.
- * @return array add, adopt, update, remove, doubles (lists), unchanged, upcoming_managed (counts).
+ * @param array $skipped_ids event_id => true for feed rows that were skipped as invalid: their events are never binned.
+ * @return array add, adopt, update, remove, doubles, kept, hand_binned (lists), unchanged, upcoming_managed (counts).
  */
-function hs_efs_plan( $rows, $posts, $today ) {
-	$plan = array( 'add' => array(), 'adopt' => array(), 'update' => array(), 'remove' => array(), 'doubles' => array(), 'unchanged' => 0, 'upcoming_managed' => 0 );
+function hs_efs_plan( $rows, $posts, $today, $skipped_ids = array() ) {
+	$plan = array( 'add' => array(), 'adopt' => array(), 'update' => array(), 'remove' => array(), 'doubles' => array(), 'kept' => array(), 'hand_binned' => array(), 'unchanged' => 0, 'upcoming_managed' => 0 );
 
 	$managed   = array(); // event_id => post
 	$unmanaged = array(); // "title|start" => list of posts
@@ -227,6 +231,11 @@ function hs_efs_plan( $rows, $posts, $today ) {
 			$post_upcoming = ! $in_bin && hs_efs_post_end( $p ) >= $today;
 			if ( ! $row_upcoming && ! $post_upcoming ) {
 				continue; // over on both sides: leave history alone
+			}
+			if ( $in_bin && empty( $p['sync_binned'] ) ) {
+				// Someone binned it by hand: it stays binned. Only posts the sync binned come back.
+				$plan['hand_binned'][] = array( 'post' => (int) $p['ID'], 'event_id' => $eid, 'title' => $row['event_title'], 'event_start_date' => $row['event_start_date'], 'event_end_date' => $row['event_end_date'], 'target_campus' => $row['target_campus'] );
+				continue;
 			}
 			$changes = hs_efs_diff( $row, $p );
 			if ( $changes || $in_bin ) {
@@ -265,7 +274,10 @@ function hs_efs_plan( $rows, $posts, $today ) {
 			continue;
 		}
 		$plan['upcoming_managed']++;
-		if ( ! isset( $rows[ $eid ] ) ) {
+		if ( isset( $skipped_ids[ $eid ] ) ) {
+			// Its row is in the feed but has a mistake in it: leave the event exactly as it is.
+			$plan['kept'][] = array( 'post' => (int) $p['ID'], 'event_id' => $eid, 'title' => $p['event_title'] );
+		} elseif ( ! isset( $rows[ $eid ] ) ) {
 			$plan['remove'][] = array( 'post' => (int) $p['ID'], 'event_id' => $eid, 'title' => $p['event_title'], 'event_start_date' => $p['event_start_date'], 'event_end_date' => hs_efs_post_end( $p ), 'target_campus' => isset( $p['target_campus'] ) ? $p['target_campus'] : '' );
 		}
 	}
@@ -430,6 +442,7 @@ function hs_efs_load_posts() {
 				'status'      => get_post_status( $id ),
 				'event_id'    => (string) get_post_meta( $id, '_hs_feed_event_id', true ),
 				'event_title' => get_post_field( 'post_title', $id, 'raw' ),
+				'sync_binned' => '' !== (string) get_post_meta( $id, '_hs_feed_binned', true ),
 			);
 			foreach ( array_merge( hs_efs_always_fields(), hs_efs_optional_fields() ) as $f ) {
 				if ( 'event_title' !== $f ) {
@@ -459,7 +472,7 @@ function hs_efs_check( $text ) {
 		$res['error'] = 'The feed has ' . $parsed['total'] . ' events. The last good one had ' . (int) $log['last_total'] . '. That is under 80%, so it is not trusted.';
 		return $res;
 	}
-	$res['plan'] = hs_efs_plan( $parsed['rows'], hs_efs_load_posts(), hs_efs_today() );
+	$res['plan'] = hs_efs_plan( $parsed['rows'], hs_efs_load_posts(), hs_efs_today(), $parsed['skipped_ids'] );
 	$res['hash'] = hs_efs_plan_hash( $res['plan'] );
 	$res['ok']   = true;
 	return $res;
@@ -488,17 +501,29 @@ function hs_efs_write_fields( $post_id, $values ) {
  * Do what a plan says.
  *
  * @param bool $with_removals false = add and update only (a nightly run over its removal cap).
- * @return array add, upd, rem, errors
+ * @param int  $limit         0 = everything (the nightly run). Otherwise stop after this many events, or after
+ *                            20 seconds, so one wp-admin request never runs into the server's time limit.
+ * @return array add, upd, rem, errors, left (how many the limit left undone)
  */
-function hs_efs_apply( $plan, $with_removals = true ) {
+function hs_efs_apply( $plan, $with_removals = true, $limit = 0 ) {
 	if ( function_exists( 'set_time_limit' ) ) {
 		@set_time_limit( 300 );
 	}
-	$done     = array( 'add' => 0, 'upd' => 0, 'rem' => 0, 'errors' => array() );
+	$done     = array( 'add' => 0, 'upd' => 0, 'rem' => 0, 'errors' => array(), 'left' => 0 );
+	$total    = count( $plan['add'] ) + count( $plan['adopt'] ) + count( $plan['update'] ) + ( $with_removals ? count( $plan['remove'] ) : 0 );
+	$tried    = 0;
+	$started  = microtime( true );
+	$full     = function () use ( &$tried, $limit, $started ) {
+		return $limit > 0 && ( $tried >= $limit || ( microtime( true ) - $started ) > 20 );
+	};
 	$settings = hs_efs_settings();
 	$author   = get_current_user_id() ? get_current_user_id() : (int) $settings['author'];
 
 	foreach ( $plan['add'] as $row ) {
+		if ( $full() ) {
+			break;
+		}
+		$tried++;
 		$id = wp_insert_post( wp_slash( array(
 			'post_title'  => $row['event_title'],
 			'post_type'   => hs_efs_post_type(),
@@ -520,13 +545,17 @@ function hs_efs_apply( $plan, $with_removals = true ) {
 	}
 
 	foreach ( array_merge( $plan['adopt'], $plan['update'] ) as $u ) {
+		if ( $full() ) {
+			break;
+		}
+		$tried++;
 		$id = (int) $u['post'];
 		if ( hs_efs_post_type() !== get_post_type( $id ) ) {
 			$done['errors'][] = $u['event_id'] . ': post ' . $id . ' is no longer there';
 			continue;
 		}
 		if ( ! empty( $u['restore'] ) ) {
-			wp_untrash_post( $id );
+			wp_untrash_post( $id ); // this also clears the _hs_feed_binned mark (see the untrashed_post hook)
 			wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
 		}
 		$values = array();
@@ -543,18 +572,33 @@ function hs_efs_apply( $plan, $with_removals = true ) {
 
 	if ( $with_removals ) {
 		foreach ( $plan['remove'] as $r ) {
-			// Only ever bin a post that carries our mark.
-			if ( '' !== (string) get_post_meta( (int) $r['post'], '_hs_feed_event_id', true ) && wp_trash_post( (int) $r['post'] ) ) {
-				$done['rem']++;
+			if ( $full() ) {
+				break;
+			}
+			$tried++;
+			// Only ever bin a post that carries our mark. _hs_feed_binned says the sync binned it, so the sync may restore it.
+			if ( '' !== (string) get_post_meta( (int) $r['post'], '_hs_feed_event_id', true ) ) {
+				update_post_meta( (int) $r['post'], '_hs_feed_binned', 1 );
+				if ( wp_trash_post( (int) $r['post'] ) ) {
+					$done['rem']++;
+				} else {
+					delete_post_meta( (int) $r['post'], '_hs_feed_binned' );
+				}
 			}
 		}
 	}
+	$done['left'] = max( 0, $total - $tried );
 
 	if ( ( $done['add'] || $done['upd'] || $done['rem'] ) && function_exists( 'wp_cache_clear_cache' ) ) {
 		wp_cache_clear_cache();
 	}
 	return $done;
 }
+
+// A post that leaves the Bin, by the sync or by hand, is no longer "binned by the sync".
+add_action( 'untrashed_post', function ( $post_id ) {
+	delete_post_meta( $post_id, '_hs_feed_binned' );
+} );
 
 // =====================================================================
 // 6. NIGHTLY RUN
@@ -576,7 +620,8 @@ function hs_efs_schedule() {
 		wp_clear_scheduled_hook( 'hs_events_feed_sync_nightly' );
 	}
 }
-add_action( 'init', 'hs_efs_schedule' );
+// wp-admin only: on the front end this would cost a query on every page view. The switch and Settings also call it.
+add_action( 'admin_init', 'hs_efs_schedule' );
 
 function hs_efs_tell( $subject, $body ) {
 	$s = hs_efs_settings();
@@ -605,7 +650,12 @@ function hs_efs_run_nightly() {
 	if ( $done['errors'] ) {
 		$msg = trim( $msg . ' ' . count( $done['errors'] ) . ' could not be written: ' . implode( '; ', array_slice( $done['errors'], 0, 3 ) ) );
 	}
-	hs_efs_record( array( 'who' => 'nightly', 'ok' => ! $hold && ! $done['errors'], 'msg' => $msg, 'add' => $done['add'], 'upd' => $done['upd'], 'rem' => $done['rem'], 'held' => $hold ? count( $plan['remove'] ) : 0 ), $res['parsed']['total'] );
+	$bad_n = count( $res['parsed']['skipped'] );
+	hs_efs_record( array( 'who' => 'nightly', 'ok' => ! $hold && ! $done['errors'], 'msg' => trim( $msg . ( $bad_n ? ' ' . $bad_n . ' feed row(s) with a problem left as they are.' : '' ) ), 'add' => $done['add'], 'upd' => $done['upd'], 'rem' => $done['rem'], 'held' => $hold ? count( $plan['remove'] ) : 0 ), $res['parsed']['total'] );
+	$bad = $res['parsed']['skipped'];
+	if ( $bad ) {
+		$msg = trim( $msg . ' ' . count( $bad ) . ' feed row' . ( 1 === count( $bad ) ? ' has' : 's have' ) . ' a problem and ' . ( 1 === count( $bad ) ? 'was' : 'were' ) . ' left as ' . ( 1 === count( $bad ) ? 'it is' : 'they are' ) . ': line ' . $bad[0]['line'] . ', ' . $bad[0]['why'] . '.' );
+	}
 	if ( '' !== $msg ) {
 		hs_efs_tell( 'Calendar sync needs a look', $msg );
 	}
@@ -655,6 +705,11 @@ add_action( 'admin_notices', function () {
 		break; // only the newest nightly run matters
 	}
 } );
+
+/** How many events one press of Apply writes. Live stops a wp-admin request at 60 seconds. */
+function hs_efs_batch_size() {
+	return 50;
+}
 
 function hs_efs_transient_key() {
 	return 'hs_efs_file_' . get_current_user_id();
@@ -737,13 +792,22 @@ function hs_efs_admin_page() {
 					if ( ! hash_equals( $result['hash'], $seen ) ) {
 						$notice = '<div class="notice notice-warning"><p>The feed or the events changed since the check, so nothing was applied. This is the new list.</p></div>';
 					} else {
-						$done = hs_efs_apply( $result['plan'], true );
+						$done = hs_efs_apply( $result['plan'], true, hs_efs_batch_size() );
 						hs_efs_record( array( 'who' => $who, 'src' => $source, 'ok' => ! $done['errors'], 'msg' => $done['errors'] ? implode( '; ', array_slice( $done['errors'], 0, 3 ) ) : '', 'add' => $done['add'], 'upd' => $done['upd'], 'rem' => $done['rem'] ), $result['parsed']['total'] );
 						$notice = '<div class="notice notice-success"><p><strong>Done:</strong> ' . (int) $done['add'] . ' added, ' . (int) $done['upd'] . ' changed, ' . (int) $done['rem'] . ' moved to the Bin.' . ( $done['errors'] ? ' ' . count( $done['errors'] ) . ' could not be written: ' . esc_html( implode( '; ', array_slice( $done['errors'], 0, 3 ) ) ) : '' ) . '</p></div>';
-						if ( 'file' === $source ) {
-							delete_transient( hs_efs_transient_key() );
+						if ( $done['left'] > 0 ) {
+							// More than one batch: show what is left, worked out afresh, with the button again.
+							$notice = str_replace( '</p></div>', ' <strong>' . (int) $done['left'] . ' still to do:</strong> press Apply again below.</p></div>', $notice );
+							$result = hs_efs_check( $text );
+							if ( ! $result['ok'] ) {
+								$result = null;
+							}
+						} else {
+							if ( 'file' === $source ) {
+								delete_transient( hs_efs_transient_key() );
+							}
+							$result = null;
 						}
-						$result = null;
 					}
 				}
 			}
@@ -895,7 +959,9 @@ function hs_efs_render_plan( $result, $source, $page ) {
 				<input type="hidden" name="hs_efs_action" value="apply">
 				<input type="hidden" name="hs_efs_source" value="<?php echo esc_attr( $source ); ?>">
 				<input type="hidden" name="hs_efs_hash" value="<?php echo esc_attr( $result['hash'] ); ?>">
-				<p><button class="button button-primary button-hero">Apply these changes</button></p>
+				<?php $n_all = count( $plan['add'] ) + $n_upd + count( $plan['remove'] ); ?>
+				<p><button class="button button-primary button-hero"><?php echo $n_all > hs_efs_batch_size() ? 'Apply the next ' . (int) hs_efs_batch_size() : 'Apply these changes'; ?></button>
+				<?php if ( $n_all > hs_efs_batch_size() ) : ?><span class="description" style="margin-left:10px"><?php echo (int) $n_all; ?> to do, <?php echo (int) hs_efs_batch_size(); ?> at a time: about <?php echo (int) ceil( $n_all / hs_efs_batch_size() ); ?> presses.</span><?php endif; ?></p>
 			</form>
 			<?php endif; ?>
 		<?php endif; ?>
@@ -931,8 +997,19 @@ function hs_efs_render_plan( $result, $source, $page ) {
 			</tbody></table>
 		<?php endif; ?>
 
+		<?php if ( $plan['hand_binned'] ) : ?>
+			<h3>In the Bin by hand (<?php echo count( $plan['hand_binned'] ); ?>): left alone</h3>
+			<p>These events are still on the sheet, but someone moved them to the Bin here, so the sync leaves them there. To bring one back, restore it from the Bin in All Events. To remove an event for good, untick it on the sheet.</p>
+			<table class="widefat striped"><thead><tr><th>Date</th><th>Campus</th><th>Event</th><th>Event ID</th></tr></thead><tbody>
+			<?php foreach ( $plan['hand_binned'] as $r ) : ?>
+				<tr><td><?php echo esc_html( hs_efs_nice_range( $r['event_start_date'], $r['event_end_date'] ) ); ?></td><td><?php echo esc_html( isset( $campus[ $r['target_campus'] ] ) ? $campus[ $r['target_campus'] ] : $r['target_campus'] ); ?></td><td><?php echo esc_html( $r['title'] ); ?></td><td><?php echo esc_html( $r['event_id'] ); ?></td></tr>
+			<?php endforeach; ?>
+			</tbody></table>
+		<?php endif; ?>
+
 		<?php if ( $parsed['skipped'] ) : ?>
-			<h3>Rows skipped (<?php echo count( $parsed['skipped'] ); ?>)</h3>
+			<h3>Rows with a problem (<?php echo count( $parsed['skipped'] ); ?>): left as they are</h3>
+			<p>These rows of the feed have a mistake in them, so they were not read. An event that is already here stays exactly as it is<?php echo $plan['kept'] ? ' (' . count( $plan['kept'] ) . ' here)' : ''; ?>; a new one is not added. Fix the row on the sheet.</p>
 			<ul style="list-style:disc;margin-left:20px">
 			<?php foreach ( $parsed['skipped'] as $s ) : ?>
 				<li>Line <?php echo (int) $s['line']; ?>: <?php echo esc_html( $s['why'] ); ?></li>
