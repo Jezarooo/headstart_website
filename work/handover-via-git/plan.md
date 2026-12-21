@@ -19,7 +19,7 @@ Nick's repo already defines his side (`CONTRIBUTING.md`): branch from `master`, 
 ## Proposed changes
 
 ### `tools/hs`
-- **`handover`**: builds the package folder as now (`files/`, `rollback/`, notes) but **no zip**. The second run checks the notes have no `TODO:` left, records the handover and commits. Wording changes from "packaged" to "ready for a pull request".
+- **`handover`**: builds the package folder as now (`files/`, `rollback/`, notes) but **no zip**. The second run checks the notes are filled in, records the handover and commits. Wording changes from "packaged" to "ready for a pull request".
 - **`finish`**: no longer looks for a zip. After merging it says the next step is the pull request, not "send to the dev".
 - **New `pr <slug> <url>`** (on `main`): records the pull request link in `work/<slug>/HANDOVER` and commits it. Several tasks can record the same link. Refuses a link that is not a pull request on `firedev/headstart-wp`, and a slug with no handover.
 - **`status`**: the "sent to the dev but not confirmed live" line becomes "with Nick, not confirmed live", and lists each task with its pull request, or "no pull request yet".
